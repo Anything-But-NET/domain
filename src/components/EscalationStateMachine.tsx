@@ -185,8 +185,8 @@ export function EscalationStateMachine() {
 
       <div className="px-4 sm:px-5 py-2.5 border-t border-border bg-background font-mono text-[11px] text-muted-foreground overflow-x-auto whitespace-nowrap">
         {isTerminal ? (
-          <span>
-            <span className="text-foreground">{selected}</span> · TERMINAL STATE — RESPONSE EDITS LOCKED
+          <span className="text-muted-foreground">
+            <span className="text-foreground">{selected}</span> — no outgoing transitions
           </span>
         ) : (
           <span>
