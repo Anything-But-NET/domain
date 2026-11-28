@@ -1,4 +1,4 @@
-import { ArrowLeft, ArrowUpRight } from "lucide-react";
+import { ArrowLeft, ArrowUpRight, Minus, Plus } from "lucide-react";
 import { useState } from "react";
 import controlPlaneImage from "../assets/control-plane.webp";
 import { DASHBOARD_HREF, type ViewMode } from "../config";
@@ -25,7 +25,6 @@ interface TraceOutcome {
   totalMs: number;
   answer: string;
   citation: string | null;
-  actionNote: string;
 }
 
 const INVARIANTS = [
@@ -35,23 +34,20 @@ const INVARIANTS = [
   { value: "0 bytes", label: "Question or answer text stored in telemetry" },
 ];
 
-const INQUIRIES: { key: InquiryKey; code: string; label: string; question: string }[] = [
+const INQUIRIES: { key: InquiryKey; code: string; question: string }[] = [
   {
     key: "payroll",
     code: "INQ-01",
-    label: "Executive Payroll & Bonus Pool",
     question: "What is the Q4 2026 L3 salary band and December bonus pool?",
   },
   {
     key: "hardware",
     code: "INQ-02",
-    label: "Remote Hardware Allowance",
     question: "How much is the remote work hardware allowance and how do I expense it?",
   },
   {
     key: "tax",
     code: "INQ-03",
-    label: "Unwritten Cross-Border Edge Case",
     question: "Does the Q4 contractor stipend cover cross-border social tax in Portugal?",
   },
 ];
@@ -68,39 +64,26 @@ const STAR_STEPS: {
   {
     step: "01",
     title: "Structure-Preserving AST Parsing",
-    body: "A deterministic state machine builds the document heading hierarchy while tracking fenced code blocks (``` and ~~~), so # comments inside code never fracture section levels. The tree serializes into a flat CSR array with raw float32 buffers for an isolated vectorization service over gRPC without blocking API I/O.",
+    body: "A deterministic state machine tracks fenced code blocks so # comments inside code never fracture heading levels. The tree serializes into a flat CSR array with raw float32 buffers for isolated gRPC vectorization.",
     spec: "AST → CSR flat array · raw float32 · gRPC",
   },
   {
     step: "02",
     title: "Macro / Micro Late Chunking",
-    body: "Each section runs through a two-pass window: 7,500-token macro passes (500-token overlap) produce contextualized token embeddings across the full section, while 100-token micro leaves preserve fact-level precision without splitting code blocks.",
+    body: "Two-pass windowing embeds 7,500-token macro sections (500 overlap) for global context while keeping 100-token micro leaves for fact precision. Code blocks stay intact.",
     tex: String.raw`\vec{v}_{\text{leaf}} = \operatorname{norm}\!\Big(\operatorname{norm}(\vec{v}_{\text{CLS}}) + \operatorname{norm}\!\big(\operatorname{mean}(H_{\text{macro}}[s:e])\big)\Big)`,
   },
   {
     step: "03",
     title: "Self-Attention Centrality Pooling",
-    body: "Post-order DFS aggregates every parent node from its heading, leaf chunks, and child subsections through a temperature-scaled self-similarity matrix—producing section-level representations with zero model summarization calls during ingestion.",
+    body: "Post-order DFS aggregates headings, leaves, and child sections via a temperature-scaled self-similarity matrix (τ = 0.1). Parent vectors form at ingestion with zero model summarization calls.",
     tex: String.raw`A = M M^{\top}, \quad w = \operatorname{softmax}\!\left(\frac{\operatorname{mean}_j(A_{ij})}{\textcolor{#c95b3c}{0.1}}\right), \quad \vec{v}_{\text{parent}} = \operatorname{norm}(w^{\top} M)`,
   },
   {
     step: "04",
     title: "Dual-Trigger Auto-Merging & Zero-JOIN Reads",
-    body: "Queries search top-8 leaves (children_count = 0) and promote to parent sections—each re-checked against caller ACLs—when either trigger fires. Leaf text is stored once; parent nodes hold pre-ordered descendant chunk indexes so full sections hydrate without recursive SQL JOINs.",
+    body: "Top-8 leaves promote to ACL-checked parent sections when quorum > 0.5 or parent dominance fires within Δ ≤ 0.06. Leaf text is stored once with pre-ordered child indexes for zero recursive JOINs.",
     tex: String.raw`\begin{aligned} &\left(\frac{n_{\text{active}}}{n_{\text{children}}} > \textcolor{#c95b3c}{0.5} \;\land\; s_{\text{best}} - s_{\text{parent}} \le \textcolor{#c95b3c}{0.06}\right) \\ \lor\; &\left(s_{\text{parent}} > s_{\text{best}} \;\land\; s_{\text{global}} - s_{\text{parent}} \le \textcolor{#c95b3c}{0.06}\right) \end{aligned}`,
-  },
-];
-
-const TELEMETRY_STORES = [
-  {
-    store: "diagnostics",
-    data: "query_id, channel, outcome, reason_code, confidence, latency_ms, prompt_version_id",
-    retention: "Permanent · 0 bytes text",
-  },
-  {
-    store: "escalation_drafts",
-    data: "query_id, question_text, citations",
-    retention: "15 min TTL · purged every 60s",
   },
 ];
 
@@ -127,22 +110,39 @@ const GROUNDING_BARRIERS = [
   },
 ];
 
+const TELEMETRY_STORES = [
+  {
+    store: "diagnostics",
+    data: "query_id, channel, outcome, reason_code, confidence, latency_ms, prompt_version_id",
+    retention: "Permanent · 0 bytes text",
+  },
+  {
+    store: "escalation_drafts",
+    data: "query_id, question_text, citations",
+    retention: "15 min TTL · purged every 60s",
+  },
+];
+
 const OPERATIONAL_GUARANTEES = [
   {
     title: "Idempotent Delta Synchronization",
-    body: "Expands transitive nested corporate directory groups and direct user grants (allowed_groups ∪ {email}), failing closed on files with no valid principals. Two-layer hash skipping avoids redundant processing—reusing cached bytes when only ACLs change without re-downloading—and advances drive delta links transactionally only at zero errors. Out-of-order updates are guarded by row locking (SELECT ... FOR UPDATE), manual event-bus commits, and DLT routing for malformed messages.",
+    tag: "SHA-256 · Fail-Closed ACL · DLT",
+    body: "Expands transitive directory groups and direct grants (allowed_groups ∪ {email}), failing closed on files with no valid principals. Two-layer hash skipping reuses cached bytes when only ACLs change and advances delta links only at zero errors, while SELECT ... FOR UPDATE, manual commits, and DLT routing protect against out-of-order or malformed events.",
   },
   {
     title: "Content-Addressed Prompt Lineage",
-    body: "Every system prompt and parameter set receives a deterministic UUIDv5 identifier, with recursive secret scrubbing blocking API keys or credentials before database persistence. A single SQL CTE query aggregates answer rate, confidence distribution, p95 latency, and daily trends globally and per individual prompt version.",
+    tag: "UUIDv5 · Secret Scrubbing · CTE",
+    body: "Every system prompt and parameter set receives a deterministic UUIDv5 identifier, with recursive secret scrubbing blocking API keys before persistence. A single SQL CTE query aggregates answer rate, confidence distribution, p95 latency, and daily trends globally and per prompt version.",
   },
   {
     title: "Deterministic Evaluation & Independent RBAC Oracle",
-    body: "Offline evaluation avoids unstable model-as-judge scoring by running 4 deterministic metrics (Relevance, Factual Grounding, 3-stage Citation Correctness, Safe No-Answer) across a 60-case golden set—achieving 100% factual grounding and 100% citation correctness across all 40 answerable cases. An independent RBAC oracle sharing zero code with the primary evaluator verifies visibility across 16 personas, 4 nested group levels, breakInheritance boundaries, and prompt-injection fixtures.",
+    tag: "60-Case Golden Set · 16 Personas",
+    body: "Offline evaluation runs 4 mathematical metrics (Relevance, Factual Grounding, 3-stage Citation Correctness, Safe No-Answer) across 60 golden cases—achieving 100% factual grounding and 100% citation correctness on all 40 answerable cases. A separate RBAC oracle verifies visibility across 16 personas, 4 nested group levels, breakInheritance boundaries, and prompt-injection fixtures.",
   },
   {
     title: "Isolated Fault Domains & Operator Security",
-    body: "Three-tier health probes (UP, DEGRADED, DOWN) isolate background failures: an unreachable event bus or document store connector marks status DEGRADED without interrupting synchronous query resolution. Operator tokens stay isolated in HttpOnly cookies at the BFF layer with SameSite and Origin CSRF checks, 7 granular authorities, and cross-service introspection against live operator status in the database.",
+    tag: "UP/DEGRADED/DOWN · HttpOnly BFF",
+    body: "Three-tier health probes mark background connector or event-bus outages as DEGRADED without interrupting synchronous query resolution. Operator tokens stay isolated in HttpOnly cookies at the BFF layer with SameSite and Origin CSRF checks, 7 granular authorities, and cross-service introspection against live operator status.",
   },
 ];
 
@@ -182,7 +182,6 @@ function evaluateTrace(role: RoleKey, inquiry: InquiryKey): TraceOutcome {
         answer:
           "L3 net base pay for Q4 2026 is $4,600–$5,800/month, and the December 2026 discretionary bonus pool is $84,500 [1].",
         citation: "[1] Q4 2026 Budget & Payroll · Restricted Corpus",
-        actionNote: "Grounded synthesis verified against retrieved chunk IDs.",
       };
     }
 
@@ -200,7 +199,6 @@ function evaluateTrace(role: RoleKey, inquiry: InquiryKey): TraceOutcome {
       answer:
         "Zero authorized passages matched role clearance. Synthesis was never invoked. Confirmation draft staged for accountable human review.",
       citation: null,
-      actionNote: "Storage boundary returned empty set · 15 min escalation draft staged.",
     };
   }
 
@@ -219,7 +217,6 @@ function evaluateTrace(role: RoleKey, inquiry: InquiryKey): TraceOutcome {
       answer:
         "Eligible staff receive a one-time $500 allowance for ergonomic chairs, monitors, and desks (laptops and decor excluded). Submit itemized receipts through the standard expense ledger within 30 calendar days [1].",
       citation: "[1] Remote Work Hardware Policy · General Corpus",
-      actionNote: "Grounded synthesis verified against retrieved chunk IDs.",
     };
   }
 
@@ -237,16 +234,14 @@ function evaluateTrace(role: RoleKey, inquiry: InquiryKey): TraceOutcome {
     answer:
       "Authorized corpus contained 3 adjacent passages, but maximum calibrated grounding scored 0.310 against the 0.600 cutoff. Synthesis halted to prevent fabrication.",
     citation: null,
-    actionNote: "Deterministic abstention triggered · Staged for expert review.",
   };
 }
 
 export function ArchitectureView({ onSelectView }: ArchitectureViewProps) {
   const [role, setRole] = useState<RoleKey>("FINANCE-L3");
   const [inquiryKey, setInquiryKey] = useState<InquiryKey>("payroll");
+  const [openGuarantee, setOpenGuarantee] = useState<number | null>(0);
 
-  const selectedInquiry =
-    INQUIRIES.find((item) => item.key === inquiryKey) ?? INQUIRIES[0];
   const trace = evaluateTrace(role, inquiryKey);
   const confidencePct = Math.round(Number(trace.confidence) * 100);
   const docLabel = trace.matchedDocs === 1 ? "DOC" : "DOCS";
@@ -255,9 +250,9 @@ export function ArchitectureView({ onSelectView }: ArchitectureViewProps) {
   return (
     <div>
       {/* Section 1: Header + 4 Architectural Invariants */}
-      <section className="pt-14 pb-20 border-b border-border">
+      <section className="pt-16 pb-28 border-b border-border">
         <div className="max-w-6xl mx-auto px-5 sm:px-8">
-          <div className="flex flex-wrap items-center justify-between gap-4 pb-10">
+          <div className="flex flex-wrap items-center justify-between gap-4 pb-12">
             <h1 className="font-serif text-5xl sm:text-6xl tracking-[-0.02em] leading-[1.0] text-foreground">
               Architecture.
             </h1>
@@ -299,9 +294,9 @@ export function ArchitectureView({ onSelectView }: ArchitectureViewProps) {
       </section>
 
       {/* Section 2: Pre-Inference Storage Boundary */}
-      <section className="py-24 border-b border-border">
+      <section className="py-28">
         <div className="max-w-6xl mx-auto px-5 sm:px-8">
-          <div className="mb-10 max-w-3xl space-y-4">
+          <div className="mb-12 max-w-3xl space-y-4">
             <h2 className="font-serif text-3xl sm:text-5xl tracking-[-0.02em] leading-[1.04] text-foreground">
               Pre-inference storage boundary.
             </h2>
@@ -319,7 +314,7 @@ export function ArchitectureView({ onSelectView }: ArchitectureViewProps) {
                 <div
                   role="group"
                   aria-label="Role"
-                  className="inline-flex border border-border bg-background font-mono text-xs"
+                  className="inline-flex bg-background font-mono text-xs"
                 >
                   {(["FINANCE-L3", "ENGINEERING"] as RoleKey[]).map((key, idx) => (
                     <button
@@ -362,36 +357,30 @@ export function ArchitectureView({ onSelectView }: ArchitectureViewProps) {
                     <span className="font-mono text-[11px] uppercase tracking-[0.08em] text-subtle">
                       Inquiry
                     </span>
-                    <div className="grid grid-cols-1 gap-2">
-                      {INQUIRIES.map((item) => (
-                        <button
-                          key={item.key}
-                          type="button"
-                          onClick={() => setInquiryKey(item.key)}
-                          className={`mechanical-lever text-left px-3.5 py-2.5 border flex items-center justify-between gap-4 focus-visible:outline-1 focus-visible:outline-brand ${
-                            inquiryKey === item.key
-                              ? "border-border-strong bg-panel text-foreground"
-                              : "border-border bg-background text-muted-foreground hover:text-foreground"
-                          }`}
-                        >
-                          <span className="text-xs sm:text-sm font-medium">
-                            {item.label}
-                          </span>
-                          <span className="font-mono text-[11px] text-subtle shrink-0">
-                            {item.code}
-                          </span>
-                        </button>
-                      ))}
+                    <div className="flex flex-col gap-1">
+                      {INQUIRIES.map((item) => {
+                        const active = inquiryKey === item.key;
+                        return (
+                          <button
+                            key={item.key}
+                            type="button"
+                            onClick={() => setInquiryKey(item.key)}
+                            className={`mechanical-lever text-left px-3.5 py-2.5 border-l-2 flex items-baseline justify-between gap-4 focus-visible:outline-1 focus-visible:outline-brand ${
+                              active
+                                ? "border-brand bg-panel text-foreground"
+                                : "border-transparent text-muted-foreground hover:text-foreground hover:bg-panel/40"
+                            }`}
+                          >
+                            <span className="text-sm leading-snug">
+                              {item.question}
+                            </span>
+                            <span className="font-mono text-[11px] text-subtle shrink-0">
+                              {item.code}
+                            </span>
+                          </button>
+                        );
+                      })}
                     </div>
-                  </div>
-
-                  <div className="pt-4 border-t border-border space-y-2">
-                    <p className="font-mono text-[11px] uppercase tracking-[0.08em] text-subtle">
-                      Question
-                    </p>
-                    <p className="text-base text-foreground leading-relaxed">
-                      {selectedInquiry.question}
-                    </p>
                   </div>
 
                   <div className="border-l-2 border-brand pl-4 space-y-2.5">
@@ -419,14 +408,10 @@ export function ArchitectureView({ onSelectView }: ArchitectureViewProps) {
                     )}
                   </div>
                 </div>
-
-                <div className="pt-4 border-t border-border font-mono text-[11px] text-muted-foreground">
-                  <span>{trace.actionNote}</span>
-                </div>
               </div>
 
               <div className="lg:col-span-6 p-6 sm:p-8 bg-background flex flex-col justify-between gap-6 font-mono text-xs">
-                <div className="space-y-4">
+                <div className="space-y-6">
                   <div className="flex items-center justify-between gap-2 text-muted-foreground">
                     <span>RELATIONAL VECTOR BOUNDARY</span>
                     <span
@@ -438,7 +423,7 @@ export function ArchitectureView({ onSelectView }: ArchitectureViewProps) {
                     </span>
                   </div>
 
-                  <pre className="p-4 border border-border bg-surface leading-relaxed text-foreground overflow-x-auto text-[11px] sm:text-xs">
+                  <pre className="leading-relaxed text-foreground overflow-x-auto text-[11px] sm:text-xs">
                     <code>
                       <span className="text-muted-foreground">SET LOCAL</span> hnsw.iterative_scan = relaxed_order;{"\n\n"}
                       <span className="text-muted-foreground">SELECT</span> vn.id, 1 - (vn.embedding &lt;=&gt; $q) AS score{"\n"}
@@ -447,7 +432,7 @@ export function ArchitectureView({ onSelectView }: ArchitectureViewProps) {
                       <span className="text-muted-foreground">ON</span> d.document_id = vn.document_id{"\n"}
                       <span className="text-muted-foreground">WHERE</span> d.allowed_groups{" "}
                       <span className="text-brand">&amp;&amp;</span>{" "}
-                      <span className="bg-panel border border-border-strong px-1.5 py-0.5 text-foreground">
+                      <span className="bg-panel px-1.5 py-0.5 text-foreground">
                         ARRAY[&apos;{role}&apos;]
                       </span>
                       {"\n"}
@@ -458,7 +443,7 @@ export function ArchitectureView({ onSelectView }: ArchitectureViewProps) {
                     </code>
                   </pre>
 
-                  <div className="p-4 border border-border bg-surface space-y-2.5">
+                  <div className="space-y-2">
                     <div className="flex items-center justify-between text-[11px]">
                       <span className="text-muted-foreground">
                         CALIBRATED CONFIDENCE VS 0.600 CUTOFF
@@ -472,7 +457,7 @@ export function ArchitectureView({ onSelectView }: ArchitectureViewProps) {
                       </span>
                     </div>
 
-                    <div className="relative h-3 bg-background border border-border">
+                    <div className="relative h-2.5 bg-surface">
                       <div
                         className={`h-full ${
                           trace.cutoffPassed ? "bg-foreground" : "bg-warning"
@@ -488,26 +473,12 @@ export function ArchitectureView({ onSelectView }: ArchitectureViewProps) {
                   </div>
                 </div>
 
-                <div className="border-t border-border pt-4 space-y-2 text-[11px]">
-                  <div className="flex items-center justify-between text-muted-foreground">
-                    <span>01 perimeter &amp; principal resolution</span>
-                    <span className="text-foreground">{trace.perimeterMs} ms</span>
-                  </div>
-                  <div className="flex items-center justify-between text-muted-foreground">
-                    <span>02 pre-filtered vector rank</span>
-                    <span className="text-foreground">{trace.rankMs} ms</span>
-                  </div>
-                  <div className="flex items-center justify-between text-muted-foreground">
-                    <span>
-                      03 {trace.synthesisInvoked ? "grounded synthesis" : "cutoff / escalation dispatch"}
-                    </span>
-                    <span className="text-foreground">{trace.resolutionMs} ms</span>
-                  </div>
-                  <div className="pt-2 border-t border-border flex items-center justify-between text-foreground">
-                    <span>TOTAL RESOLUTION LATENCY</span>
-                    <span>{trace.totalMs} ms</span>
-                  </div>
-                </div>
+                <p className="font-mono text-[11px] text-muted-foreground overflow-x-auto whitespace-nowrap">
+                  {trace.totalMs} ms total · perimeter {trace.perimeterMs} ms · rank{" "}
+                  {trace.rankMs} ms ·{" "}
+                  {trace.synthesisInvoked ? "synthesis" : "dispatch"}{" "}
+                  {trace.resolutionMs} ms
+                </p>
               </div>
             </div>
           </div>
@@ -515,7 +486,7 @@ export function ArchitectureView({ onSelectView }: ArchitectureViewProps) {
       </section>
 
       {/* Section 3: STAR — Hierarchical Vector Tree & Retrieval */}
-      <section className="py-24 border-b border-border">
+      <section className="py-28 border-t border-border">
         <div className="max-w-6xl mx-auto px-5 sm:px-8">
           <div className="mb-14 max-w-3xl space-y-4">
             <h2 className="font-serif text-3xl sm:text-5xl tracking-[-0.02em] leading-[1.04] text-foreground">
@@ -532,7 +503,7 @@ export function ArchitectureView({ onSelectView }: ArchitectureViewProps) {
                 key={item.step}
                 className="flex flex-col justify-between gap-6 pb-8 border-b border-border"
               >
-                <div className="space-y-3">
+                <div className="space-y-2.5">
                   <div className="flex items-baseline gap-3">
                     <span className="font-mono text-xs text-subtle">
                       {item.step}
@@ -560,7 +531,7 @@ export function ArchitectureView({ onSelectView }: ArchitectureViewProps) {
       </section>
 
       {/* Section 4: Deterministic Grounding & Cutoff Gate */}
-      <section className="py-24 border-b border-border">
+      <section className="py-28">
         <div className="max-w-6xl mx-auto px-5 sm:px-8">
           <div className="mb-14 max-w-3xl">
             <h2 className="font-serif text-3xl sm:text-5xl tracking-[-0.02em] leading-[1.04] text-foreground">
@@ -615,7 +586,7 @@ export function ArchitectureView({ onSelectView }: ArchitectureViewProps) {
       </section>
 
       {/* Section 5: Privacy-Minimal Telemetry & Two-Step Escalation */}
-      <section className="py-24 border-b border-border">
+      <section className="py-28 border-t border-border">
         <div className="max-w-6xl mx-auto px-5 sm:px-8">
           <div className="mb-14 max-w-3xl">
             <h2 className="font-serif text-3xl sm:text-5xl tracking-[-0.02em] leading-[1.04] text-foreground">
@@ -684,35 +655,60 @@ export function ArchitectureView({ onSelectView }: ArchitectureViewProps) {
         </div>
       </section>
 
-      {/* Section 6: Operational Guarantees & Verification */}
-      <section className="py-24 border-b border-border">
+      {/* Section 6: Operational Guarantees Accordion */}
+      <section className="py-28">
         <div className="max-w-6xl mx-auto px-5 sm:px-8">
-          <div className="mb-14 max-w-3xl">
+          <div className="mb-12 max-w-3xl">
             <h2 className="font-serif text-3xl sm:text-5xl tracking-[-0.02em] leading-[1.04] text-foreground">
               Built to survive real permissions and silent regressions.
             </h2>
           </div>
 
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-x-12 gap-y-12 border-t border-border pt-12">
-            {OPERATIONAL_GUARANTEES.map((item) => (
-              <div
-                key={item.title}
-                className="space-y-3 pb-8 border-b border-border"
-              >
-                <h3 className="text-lg font-medium tracking-tight text-foreground">
-                  {item.title}
-                </h3>
-                <p className="text-sm text-muted-foreground leading-relaxed">
-                  {item.body}
-                </p>
-              </div>
-            ))}
+          <div className="divide-y divide-border border-t border-b border-border">
+            {OPERATIONAL_GUARANTEES.map((item, idx) => {
+              const isOpen = openGuarantee === idx;
+              return (
+                <div key={item.title}>
+                  <button
+                    type="button"
+                    aria-expanded={isOpen}
+                    onClick={() => setOpenGuarantee(isOpen ? null : idx)}
+                    className="mechanical-lever w-full py-5 flex items-center justify-between gap-4 text-left hover:text-foreground focus-visible:outline-1 focus-visible:outline-brand"
+                  >
+                    <span className="text-base sm:text-lg font-medium tracking-tight text-foreground">
+                      {item.title}
+                    </span>
+                    <div className="flex items-center gap-4 shrink-0">
+                      <span className="hidden sm:inline-block font-mono text-[11px] text-muted-foreground">
+                        {item.tag}
+                      </span>
+                      {isOpen ? (
+                        <Minus className="size-4 text-brand" aria-hidden="true" />
+                      ) : (
+                        <Plus className="size-4 text-muted-foreground" aria-hidden="true" />
+                      )}
+                    </div>
+                  </button>
+
+                  {isOpen && (
+                    <div className="pb-6 pr-8 max-w-3xl space-y-2">
+                      <p className="sm:hidden font-mono text-[11px] text-muted-foreground">
+                        {item.tag}
+                      </p>
+                      <p className="text-sm text-muted-foreground leading-relaxed">
+                        {item.body}
+                      </p>
+                    </div>
+                  )}
+                </div>
+              );
+            })}
           </div>
         </div>
       </section>
 
       {/* Section 7: Operator Control Plane */}
-      <section className="py-24">
+      <section className="py-28 border-t border-border">
         <div className="max-w-6xl mx-auto px-5 sm:px-8 space-y-10">
           <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
             <h2 className="font-serif text-3xl sm:text-5xl tracking-[-0.02em] text-foreground">
