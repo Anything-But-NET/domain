@@ -5,7 +5,6 @@ interface GuaranteeItem {
   title: string;
   tag: string;
   body: string;
-  invariant: string;
 }
 
 const GUARANTEES: GuaranteeItem[] = [
@@ -14,28 +13,24 @@ const GUARANTEES: GuaranteeItem[] = [
     title: "Idempotent Delta Synchronization",
     tag: "SHA-256 · Fail-Closed ACL · DLT",
     body: "Expands transitive nested directory groups and direct grants (allowed_groups ∪ {email}), failing closed when no valid principals resolve. Two-layer hash skipping reuses cached bytes on ACL-only changes and advances delta links only at zero errors, while row locking (SELECT ... FOR UPDATE), manual commits, and DLT routing protect against out-of-order events.",
-    invariant: "SELECT ... FOR UPDATE · 2-layer SHA-256 skip · DLT isolation",
   },
   {
     num: "02 / 04",
     title: "Content-Addressed Prompt Lineage",
     tag: "UUIDv5 · Secret Scrubbing · CTE",
     body: "Every system prompt and parameter set receives a deterministic UUIDv5 identifier, with recursive secret scrubbing blocking API keys or credentials before database persistence. A single SQL CTE query aggregates answer rate, confidence distribution, p95 latency, and daily trends globally and per prompt version.",
-    invariant: "UUIDv5(prompt + metadata) · recursive secret scrub · single CTE",
   },
   {
     num: "03 / 04",
     title: "Deterministic Evaluation & Independent RBAC Oracle",
     tag: "60-Case Golden Set · 16 Personas",
     body: "Offline evaluation runs 4 deterministic metrics across a 60-case golden set—achieving 100% factual grounding and 100% citation correctness across all 40 answerable cases. An independent RBAC oracle sharing zero code with the primary evaluator verifies visibility across 16 personas, 4 nested group levels, and breakInheritance boundaries.",
-    invariant: "100% grounding · 100% citation correctness · 0-code-share oracle",
   },
   {
     num: "04 / 04",
     title: "Isolated Fault Domains & Operator Security",
     tag: "UP / DEGRADED / DOWN · HttpOnly · CSRF",
     body: "Three-tier health probes isolate background failures: an unreachable event bus or document store connector marks status DEGRADED without interrupting synchronous query resolution. Operator tokens stay isolated in HttpOnly cookies with SameSite and Origin CSRF checks, 7 granular authorities, and cross-service status introspection.",
-    invariant: "DEGRADED isolation · HttpOnly SameSite cookies · 7 authorities",
   },
 ];
 
@@ -133,7 +128,7 @@ export function OperationalGuaranteesInspector() {
               })}
             </div>
 
-            <div className="lg:col-span-6 border border-border bg-surface p-8 min-h-[280px] flex flex-col justify-between gap-8">
+            <div className="lg:col-span-6 border border-border bg-surface p-8 min-h-[240px] flex flex-col justify-between gap-6">
               <div className="space-y-4">
                 <div className="flex items-baseline justify-between gap-4">
                   <h3 className="text-xl font-medium tracking-tight text-foreground">
@@ -147,10 +142,6 @@ export function OperationalGuaranteesInspector() {
                 <p className="text-sm text-muted-foreground leading-relaxed">
                   {active.body}
                 </p>
-              </div>
-
-              <div className="border-t border-border pt-4 font-mono text-xs text-foreground">
-                {active.invariant}
               </div>
             </div>
           </div>
@@ -181,9 +172,6 @@ export function OperationalGuaranteesInspector() {
               </div>
               <p className="text-sm text-muted-foreground leading-relaxed">
                 {item.body}
-              </p>
-              <p className="font-mono text-xs text-foreground pt-1">
-                {item.invariant}
               </p>
             </div>
           ))}
