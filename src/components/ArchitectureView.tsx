@@ -1,9 +1,10 @@
-import { ArrowLeft, ArrowUpRight, Minus, Plus } from "lucide-react";
+import { ArrowLeft, ArrowUpRight } from "lucide-react";
 import { useState } from "react";
 import controlPlaneImage from "../assets/control-plane.webp";
 import { DASHBOARD_HREF, type ViewMode } from "../config";
 import { EscalationStateMachine } from "./EscalationStateMachine";
 import { MathBlock } from "./MathBlock";
+import { OperationalGuaranteesInspector } from "./OperationalGuaranteesInspector";
 
 interface ArchitectureViewProps {
   onSelectView: (view: ViewMode) => void;
@@ -123,33 +124,6 @@ const TELEMETRY_STORES = [
   },
 ];
 
-const OPERATIONAL_GUARANTEES = [
-  {
-    id: "delta",
-    title: "Idempotent Delta Synchronization",
-    tag: "SHA-256 · Fail-Closed ACL · DLT",
-    body: "Expands transitive nested corporate directory groups and direct user grants (allowed_groups ∪ {email}), failing closed on files with no valid principals. Two-layer hash skipping reuses cached bytes when only ACLs change without re-downloading, and advances delta checkpoints only at zero errors. Out-of-order updates are guarded by row locking (SELECT ... FOR UPDATE), manual event-bus commits, and DLT routing.",
-  },
-  {
-    id: "lineage",
-    title: "Content-Addressed Prompt Lineage",
-    tag: "UUIDv5 · Secret Scrubbing · CTE",
-    body: "Every system prompt and parameter set receives a deterministic UUIDv5 identifier, with recursive secret scrubbing blocking API keys or credentials before database persistence. A single SQL CTE query aggregates answer rate, confidence distribution, p95 latency, and daily trends globally and per individual prompt version.",
-  },
-  {
-    id: "evaluation",
-    title: "Deterministic Evaluation & Independent RBAC Oracle",
-    tag: "60-Case Golden Set · 16 Personas",
-    body: "Offline evaluation runs 4 deterministic metrics (Relevance, Factual Grounding, 3-stage Citation Correctness, Safe No-Answer) across a 60-case golden set—achieving 100% factual grounding and 100% citation correctness across all 40 answerable cases. An independent RBAC oracle sharing zero code with the primary evaluator verifies visibility across 16 personas, 4 nested group levels, breakInheritance boundaries, and prompt-injection fixtures.",
-  },
-  {
-    id: "fault-domains",
-    title: "Isolated Fault Domains & Operator Security",
-    tag: "UP / DEGRADED / DOWN · HttpOnly · CSRF",
-    body: "Three-tier health probes isolate background failures: an unreachable event bus or document store connector marks status DEGRADED without interrupting synchronous query resolution. Operator tokens stay isolated in HttpOnly cookies at the BFF layer with SameSite and Origin CSRF checks, 7 granular authorities, and cross-service introspection against live operator status.",
-  },
-];
-
 const CONTROL_PLANE_MODULES = [
   {
     title: "Outcome Analytics",
@@ -244,7 +218,6 @@ function evaluateTrace(role: RoleKey, inquiry: InquiryKey): TraceOutcome {
 export function ArchitectureView({ onSelectView }: ArchitectureViewProps) {
   const [role, setRole] = useState<RoleKey>("FINANCE-L3");
   const [inquiryKey, setInquiryKey] = useState<InquiryKey>("payroll");
-  const [openGuarantee, setOpenGuarantee] = useState<string | null>(null);
 
   const trace = evaluateTrace(role, inquiryKey);
   const confidencePct = Math.round(Number(trace.confidence) * 100);
@@ -652,52 +625,8 @@ export function ArchitectureView({ onSelectView }: ArchitectureViewProps) {
         </div>
       </section>
 
-      {/* Section 6: Operational Guarantees & Verification (Accordion) */}
-      <section className="py-28">
-        <div className="max-w-6xl mx-auto px-5 sm:px-8">
-          <div className="mb-14 max-w-3xl">
-            <h2 className="font-serif text-3xl sm:text-5xl tracking-[-0.02em] leading-[1.04] text-foreground">
-              Built to survive real permissions and silent regressions.
-            </h2>
-          </div>
-
-          <div className="divide-y divide-border border-t border-b border-border">
-            {OPERATIONAL_GUARANTEES.map((item) => {
-              const isOpen = openGuarantee === item.id;
-              return (
-                <div key={item.id}>
-                  <button
-                    type="button"
-                    aria-expanded={isOpen}
-                    onClick={() => setOpenGuarantee(isOpen ? null : item.id)}
-                    className="mechanical-lever w-full py-6 flex flex-wrap items-center justify-between gap-4 text-left hover:text-brand focus-visible:outline-1 focus-visible:outline-brand"
-                  >
-                    <span className="text-base sm:text-lg font-medium tracking-tight text-foreground">
-                      {item.title}
-                    </span>
-                    <span className="inline-flex items-center gap-4 font-mono text-xs text-muted-foreground shrink-0">
-                      <span>{item.tag}</span>
-                      {isOpen ? (
-                        <Minus className="size-4 text-brand" aria-hidden="true" />
-                      ) : (
-                        <Plus className="size-4 text-muted-foreground" aria-hidden="true" />
-                      )}
-                    </span>
-                  </button>
-
-                  {isOpen && (
-                    <div className="pb-6 pr-8 max-w-3xl">
-                      <p className="text-sm text-muted-foreground leading-relaxed">
-                        {item.body}
-                      </p>
-                    </div>
-                  )}
-                </div>
-              );
-            })}
-          </div>
-        </div>
-      </section>
+      {/* Section 6: Operational Guarantees & Verification */}
+      <OperationalGuaranteesInspector />
 
       {/* Section 7: Operator Control Plane */}
       <section className="py-28">
