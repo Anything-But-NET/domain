@@ -22,7 +22,7 @@ export function MathBlock({ tex, embedded = false }: MathBlockProps) {
       className={
         embedded
           ? "sova-math overflow-x-auto py-2 text-foreground"
-          : "sova-math border border-border bg-surface px-4 py-4 overflow-x-auto text-foreground"
+          : "sova-math border-l border-border pl-4 py-1 overflow-x-auto text-foreground"
       }
       dangerouslySetInnerHTML={{ __html: html }}
     />

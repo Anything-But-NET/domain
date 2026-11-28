@@ -13,7 +13,6 @@ interface StateNodeDef {
   y: number;
   w: number;
   h: number;
-  terminal?: boolean;
 }
 
 interface StateEdgeDef {
@@ -26,8 +25,8 @@ const NODES: StateNodeDef[] = [
   { id: "PENDING", x: 12, y: 60, w: 104, h: 34 },
   { id: "IN_PROGRESS", x: 142, y: 60, w: 104, h: 34 },
   { id: "RESOLVED", x: 272, y: 60, w: 104, h: 34 },
-  { id: "CLOSED", x: 402, y: 60, w: 104, h: 34, terminal: true },
-  { id: "CANCELLED", x: 208, y: 136, w: 104, h: 34, terminal: true },
+  { id: "CLOSED", x: 402, y: 60, w: 104, h: 34 },
+  { id: "CANCELLED", x: 208, y: 136, w: 104, h: 34 },
 ];
 
 const EDGES: StateEdgeDef[] = [
@@ -55,8 +54,8 @@ export function EscalationStateMachine() {
   const isTerminal = targets.length === 0;
 
   return (
-    <div className="border border-border bg-surface">
-      <div className="p-4 sm:p-5 overflow-x-auto">
+    <div className="border-t border-b border-border bg-background">
+      <div className="py-5 overflow-x-auto">
         <svg
           viewBox="0 0 518 184"
           className="w-full min-w-[460px] h-auto block select-none"
@@ -88,7 +87,6 @@ export function EscalationStateMachine() {
             </marker>
           </defs>
 
-          {/* Inactive edges rendered beneath active ones */}
           {EDGES.filter((edge) => edge.from !== selected).map((edge) => (
             <path
               key={`${edge.from}-${edge.to}`}
@@ -102,27 +100,18 @@ export function EscalationStateMachine() {
             />
           ))}
 
-          {/* Active outgoing edges */}
           {EDGES.filter((edge) => edge.from === selected).map((edge) => (
-            <g key={`${edge.from}-${edge.to}`}>
-              <path
-                d={edge.d}
-                fill="none"
-                stroke="#111110"
-                strokeWidth="3.5"
-              />
-              <path
-                d={edge.d}
-                fill="none"
-                stroke="#ece9e1"
-                strokeWidth="1.2"
-                markerEnd="url(#esc-arrow-active)"
-                className="mechanical-lever"
-              />
-            </g>
+            <path
+              key={`${edge.from}-${edge.to}`}
+              d={edge.d}
+              fill="none"
+              stroke="#ece9e1"
+              strokeWidth="1"
+              markerEnd="url(#esc-arrow-active)"
+              className="mechanical-lever"
+            />
           ))}
 
-          {/* Interactive state nodes */}
           {NODES.map((node) => {
             const isSelected = node.id === selected;
             const isReachable = targets.includes(node.id);
@@ -133,11 +122,6 @@ export function EscalationStateMachine() {
               : isReachable
                 ? "#ece9e1"
                 : "#3b3b35";
-            const fillColor = isSelected
-              ? "#161614"
-              : isReachable
-                ? "#111110"
-                : "#0b0b0a";
             const textColor = isSelected || isReachable ? "#ece9e1" : "#8d8a82";
 
             return (
@@ -162,9 +146,9 @@ export function EscalationStateMachine() {
                   y={node.y}
                   width={node.w}
                   height={node.h}
-                  fill={fillColor}
+                  fill="#0b0b0a"
                   stroke={strokeColor}
-                  strokeWidth={isSelected ? "1.5" : "1"}
+                  strokeWidth="1"
                 />
                 <text
                   x={node.x + node.w / 2}
@@ -183,9 +167,9 @@ export function EscalationStateMachine() {
         </svg>
       </div>
 
-      <div className="px-4 sm:px-5 py-2.5 border-t border-border bg-background font-mono text-[11px] text-muted-foreground overflow-x-auto whitespace-nowrap">
+      <div className="py-2.5 border-t border-border font-mono text-[11px] text-muted-foreground overflow-x-auto whitespace-nowrap">
         {isTerminal ? (
-          <span className="text-muted-foreground">
+          <span>
             <span className="text-foreground">{selected}</span> — no outgoing transitions
           </span>
         ) : (

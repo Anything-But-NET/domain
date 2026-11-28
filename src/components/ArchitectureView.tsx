@@ -4,7 +4,6 @@ import controlPlaneImage from "../assets/control-plane.webp";
 import { DASHBOARD_HREF, type ViewMode } from "../config";
 import { EscalationStateMachine } from "./EscalationStateMachine";
 import { MathBlock } from "./MathBlock";
-import { OperationalGuaranteesInspector } from "./OperationalGuaranteesInspector";
 
 interface ArchitectureViewProps {
   onSelectView: (view: ViewMode) => void;
@@ -111,16 +110,26 @@ const GROUNDING_BARRIERS = [
   },
 ];
 
-const TELEMETRY_STORES = [
+const OPERATIONAL_GUARANTEES = [
   {
-    store: "diagnostics",
-    data: "query_id, channel, outcome, reason_code, confidence, latency_ms, prompt_version_id",
-    retention: "Permanent · 0 bytes text",
+    title: "Idempotent Delta Synchronization",
+    tag: "SHA-256 · Fail-Closed ACL · DLT",
+    body: "Expands transitive nested directory groups and direct grants (allowed_groups ∪ {email}), failing closed when no valid principals resolve. Two-layer hash skipping reuses cached bytes on ACL-only changes and advances delta links only at zero errors, while row locking (SELECT ... FOR UPDATE), manual commits, and DLT routing protect against out-of-order events.",
   },
   {
-    store: "escalation_drafts",
-    data: "query_id, question_text, citations",
-    retention: "15 min TTL · purged every 60s",
+    title: "Content-Addressed Prompt Lineage",
+    tag: "UUIDv5 · Secret Scrubbing · CTE",
+    body: "Every system prompt and parameter set receives a deterministic UUIDv5 identifier, with recursive secret scrubbing blocking API keys or credentials before database persistence. A single SQL CTE query aggregates answer rate, confidence distribution, p95 latency, and daily trends globally and per prompt version.",
+  },
+  {
+    title: "Deterministic Evaluation & Independent RBAC Oracle",
+    tag: "60-Case Golden Set · 16 Personas",
+    body: "Offline evaluation runs 4 deterministic metrics across a 60-case golden set—achieving 100% factual grounding and 100% citation correctness across all 40 answerable cases. An independent RBAC oracle sharing zero code with the primary evaluator verifies visibility across 16 personas, 4 nested group levels, and breakInheritance boundaries.",
+  },
+  {
+    title: "Isolated Fault Domains & Operator Security",
+    tag: "UP / DEGRADED / DOWN · HttpOnly · CSRF",
+    body: "Three-tier health probes isolate background failures: an unreachable event bus or document store connector marks status DEGRADED without interrupting synchronous query resolution. Operator tokens stay isolated in HttpOnly cookies with SameSite and Origin CSRF checks, 7 granular authorities, and cross-service status introspection.",
   },
 ];
 
@@ -225,9 +234,9 @@ export function ArchitectureView({ onSelectView }: ArchitectureViewProps) {
   const passageLabel = trace.leafPassages === 1 ? "PASSAGE" : "PASSAGES";
 
   return (
-    <div>
+    <div className="bg-background">
       {/* Section 1: Header + 4 Architectural Invariants */}
-      <section className="pt-16 pb-24">
+      <section className="pt-16 pb-28">
         <div className="max-w-6xl mx-auto px-5 sm:px-8">
           <div className="flex flex-wrap items-center justify-between gap-4 pb-10">
             <h1 className="font-serif text-5xl sm:text-6xl tracking-[-0.02em] leading-[1.0] text-foreground">
@@ -282,7 +291,7 @@ export function ArchitectureView({ onSelectView }: ArchitectureViewProps) {
             </p>
           </div>
 
-          <div className="border border-border bg-surface">
+          <div className="border border-border bg-background">
             <div className="px-5 py-3.5 border-b border-border flex flex-wrap items-center justify-between gap-4">
               <div className="flex flex-wrap items-center gap-3">
                 <span className="font-mono text-[11px] uppercase tracking-[0.08em] text-subtle">
@@ -301,7 +310,7 @@ export function ArchitectureView({ onSelectView }: ArchitectureViewProps) {
                       onClick={() => setRole(key)}
                       className={`mechanical-lever px-3 py-1.5 inline-flex items-center focus-visible:outline-1 focus-visible:outline-brand ${
                         role === key
-                          ? "bg-panel text-foreground border-b-2 border-brand"
+                          ? "text-foreground border-b-2 border-brand"
                           : "text-muted-foreground hover:text-foreground border-b-2 border-transparent"
                       }`}
                     >
@@ -315,9 +324,7 @@ export function ArchitectureView({ onSelectView }: ArchitectureViewProps) {
                 <span className="text-subtle">STATE:</span>
                 <span
                   className={
-                    trace.state === "ANSWERED_GROUNDED"
-                      ? "text-success"
-                      : "text-warning"
+                    trace.cutoffPassed ? "text-foreground" : "text-brand"
                   }
                 >
                   {trace.state}
@@ -327,8 +334,8 @@ export function ArchitectureView({ onSelectView }: ArchitectureViewProps) {
 
             <div className="grid grid-cols-1 lg:grid-cols-12">
               <div className="lg:col-span-6 p-6 sm:p-8 flex flex-col justify-between gap-8 border-b lg:border-b-0 lg:border-r border-border">
-                <div className="space-y-6">
-                  <div className="space-y-1">
+                <div className="space-y-8">
+                  <div className="divide-y divide-border border-t border-b border-border">
                     {INQUIRIES.map((item) => {
                       const active = inquiryKey === item.key;
                       return (
@@ -336,10 +343,10 @@ export function ArchitectureView({ onSelectView }: ArchitectureViewProps) {
                           key={item.key}
                           type="button"
                           onClick={() => setInquiryKey(item.key)}
-                          className={`mechanical-lever w-full text-left px-3.5 py-2.5 flex items-baseline justify-between gap-4 border-l-2 focus-visible:outline-1 focus-visible:outline-brand ${
+                          className={`mechanical-lever w-full text-left px-3.5 py-3 flex items-baseline justify-between gap-4 border-l-2 focus-visible:outline-1 focus-visible:outline-brand ${
                             active
-                              ? "border-brand bg-panel text-foreground"
-                              : "border-transparent text-muted-foreground hover:text-foreground hover:bg-panel/40"
+                              ? "border-brand text-foreground"
+                              : "border-transparent text-muted-foreground hover:text-foreground"
                           }`}
                         >
                           <span className="text-xs sm:text-sm leading-snug">
@@ -360,7 +367,7 @@ export function ArchitectureView({ onSelectView }: ArchitectureViewProps) {
                       </span>
                       <span
                         className={
-                          trace.cutoffPassed ? "text-success" : "text-warning"
+                          trace.cutoffPassed ? "text-foreground" : "text-brand"
                         }
                       >
                         {trace.cutoffPassed ? "VERIFIED" : "SYNTHESIS HALTED"}
@@ -381,19 +388,19 @@ export function ArchitectureView({ onSelectView }: ArchitectureViewProps) {
               </div>
 
               <div className="lg:col-span-6 p-6 sm:p-8 bg-background flex flex-col justify-between gap-6 font-mono text-xs">
-                <div className="space-y-5">
-                  <div className="flex items-center justify-between gap-2 text-muted-foreground">
+                <div className="space-y-6">
+                  <div className="flex items-center justify-between gap-2 text-muted-foreground pb-3 border-b border-border">
                     <span>RELATIONAL VECTOR BOUNDARY</span>
                     <span
                       className={
-                        trace.matchedDocs > 0 ? "text-success" : "text-warning"
+                        trace.matchedDocs > 0 ? "text-foreground" : "text-brand"
                       }
                     >
                       {trace.matchedDocs} {docLabel} / {trace.leafPassages} {passageLabel}
                     </span>
                   </div>
 
-                  <pre className="p-4 bg-surface leading-relaxed text-foreground overflow-x-auto text-[11px] sm:text-xs">
+                  <pre className="leading-relaxed text-foreground overflow-x-auto text-[11px] sm:text-xs">
                     <code>
                       <span className="text-muted-foreground">SET LOCAL</span> hnsw.iterative_scan = relaxed_order;{"\n\n"}
                       <span className="text-muted-foreground">SELECT</span> vn.id, 1 - (vn.embedding &lt;=&gt; $q) AS score{"\n"}
@@ -402,7 +409,7 @@ export function ArchitectureView({ onSelectView }: ArchitectureViewProps) {
                       <span className="text-muted-foreground">ON</span> d.document_id = vn.document_id{"\n"}
                       <span className="text-muted-foreground">WHERE</span> d.allowed_groups{" "}
                       <span className="text-brand">&amp;&amp;</span>{" "}
-                      <span className="bg-panel px-1.5 py-0.5 text-foreground">
+                      <span className="border-b border-brand pb-0.5 text-foreground">
                         ARRAY[&apos;{role}&apos;]
                       </span>
                       {"\n"}
@@ -413,24 +420,24 @@ export function ArchitectureView({ onSelectView }: ArchitectureViewProps) {
                     </code>
                   </pre>
 
-                  <div className="space-y-2">
+                  <div className="pt-4 border-t border-border space-y-2">
                     <div className="flex items-center justify-between text-[11px]">
                       <span className="text-muted-foreground">
                         CALIBRATED CONFIDENCE VS 0.600 CUTOFF
                       </span>
                       <span
                         className={
-                          trace.cutoffPassed ? "text-foreground" : "text-warning"
+                          trace.cutoffPassed ? "text-foreground" : "text-brand"
                         }
                       >
                         {trace.confidence} / 1.000
                       </span>
                     </div>
 
-                    <div className="relative h-2.5 bg-surface">
+                    <div className="relative h-2 bg-border">
                       <div
                         className={`h-full ${
-                          trace.cutoffPassed ? "bg-foreground" : "bg-warning"
+                          trace.cutoffPassed ? "bg-foreground" : "bg-brand"
                         }`}
                         style={{ width: `${confidencePct}%` }}
                       />
@@ -443,7 +450,7 @@ export function ArchitectureView({ onSelectView }: ArchitectureViewProps) {
                   </div>
                 </div>
 
-                <p className="font-mono text-[11px] text-muted-foreground overflow-x-auto whitespace-nowrap">
+                <p className="pt-4 border-t border-border font-mono text-[11px] text-muted-foreground overflow-x-auto whitespace-nowrap">
                   <span className="text-foreground">{trace.totalMs} ms total</span>
                   {" · "}perimeter {trace.perimeterMs} ms
                   {" · "}rank {trace.rankMs} ms
@@ -490,7 +497,7 @@ export function ArchitectureView({ onSelectView }: ArchitectureViewProps) {
                 {item.tex ? (
                   <MathBlock tex={item.tex} />
                 ) : (
-                  <div className="px-4 py-3 border border-border bg-surface font-mono text-[11px] sm:text-xs text-foreground overflow-x-auto whitespace-nowrap">
+                  <div className="border-l border-border pl-4 py-1 font-mono text-[11px] sm:text-xs text-foreground overflow-x-auto whitespace-nowrap">
                     {item.spec}
                   </div>
                 )}
@@ -531,7 +538,7 @@ export function ArchitectureView({ onSelectView }: ArchitectureViewProps) {
               ))}
             </ol>
 
-            <div className="lg:col-span-5 lg:sticky lg:top-24 border border-border bg-surface p-6 space-y-5 font-mono text-xs">
+            <div className="lg:col-span-5 lg:sticky lg:top-24 border-l border-border pl-6 space-y-5 font-mono text-xs">
               <div className="flex items-center justify-between text-muted-foreground pb-3 border-b border-border">
                 <span>GROUNDING CONTRACT</span>
                 <span className="text-foreground">DETERMINISTIC</span>
@@ -575,37 +582,6 @@ export function ArchitectureView({ onSelectView }: ArchitectureViewProps) {
               <p className="text-sm text-muted-foreground leading-relaxed">
                 Question text and citations exist temporarily inside an ephemeral draft table for at most 15 minutes (purged automatically every 60 s) and move to permanent escalation storage only after explicit user confirmation.
               </p>
-
-              <div className="border border-border bg-surface font-mono text-xs overflow-x-auto">
-                <table className="w-full min-w-[440px] border-collapse text-left">
-                  <thead>
-                    <tr className="border-b border-border text-[10px] tracking-[0.08em] uppercase text-subtle">
-                      <th className="px-3.5 py-2.5 font-normal">Store</th>
-                      <th className="px-3.5 py-2.5 font-normal border-l border-border">
-                        Persisted Data
-                      </th>
-                      <th className="px-3.5 py-2.5 font-normal border-l border-border">
-                        Retention
-                      </th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-border text-[11px]">
-                    {TELEMETRY_STORES.map((row) => (
-                      <tr key={row.store} className="align-top">
-                        <td className="px-3.5 py-3 text-foreground whitespace-nowrap">
-                          {row.store}
-                        </td>
-                        <td className="px-3.5 py-3 text-muted-foreground border-l border-border leading-relaxed">
-                          {row.data}
-                        </td>
-                        <td className="px-3.5 py-3 text-foreground border-l border-border leading-relaxed">
-                          {row.retention}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
             </div>
 
             <div className="py-10 lg:pl-12 space-y-6">
@@ -625,8 +601,32 @@ export function ArchitectureView({ onSelectView }: ArchitectureViewProps) {
         </div>
       </section>
 
-      {/* Section 6: Operational Guarantees & Verification */}
-      <OperationalGuaranteesInspector />
+      {/* Section 6: Operational Guarantees & Verification (Static 2x2 Grid) */}
+      <section className="py-28">
+        <div className="max-w-6xl mx-auto px-5 sm:px-8 space-y-12">
+          <div className="max-w-3xl">
+            <h2 className="font-serif text-3xl sm:text-5xl tracking-[-0.02em] leading-[1.04] text-foreground">
+              Built to survive real permissions and silent regressions.
+            </h2>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-x-12 gap-y-10 border-t border-border pt-10">
+            {OPERATIONAL_GUARANTEES.map((item) => (
+              <div key={item.title} className="space-y-3">
+                <h3 className="text-lg font-medium tracking-tight text-foreground">
+                  {item.title}
+                </h3>
+                <p className="font-mono text-[11px] text-subtle">
+                  {item.tag}
+                </p>
+                <p className="text-sm text-muted-foreground leading-relaxed">
+                  {item.body}
+                </p>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
 
       {/* Section 7: Operator Control Plane */}
       <section className="py-28">
