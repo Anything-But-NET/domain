@@ -64,25 +64,25 @@ const STAR_STEPS: {
   {
     step: "01",
     title: "Structure-Preserving AST Parsing",
-    body: "A deterministic state machine tracks fenced code blocks so # comments inside code never fracture heading levels. The tree serializes into a flat CSR array with raw float32 buffers for isolated gRPC vectorization.",
+    body: "A state machine parses headings while shielding fenced code blocks, preventing # comments from breaking sections. The tree serializes into a flat CSR array with raw float32 buffers for isolated gRPC vectorization.",
     spec: "AST → CSR flat array · raw float32 · gRPC",
   },
   {
     step: "02",
     title: "Macro / Micro Late Chunking",
-    body: "Two-pass windowing embeds 7,500-token macro sections (500 overlap) for global context while keeping 100-token micro leaves for fact precision. Code blocks stay intact.",
+    body: "Two-pass windowing embeds 7,500-token macro sections (500 overlap) alongside 100-token micro leaves without splitting code blocks. Each leaf vector fuses its standalone CLS embedding with its macro-contextualized token span.",
     tex: String.raw`\vec{v}_{\text{leaf}} = \operatorname{norm}\!\Big(\operatorname{norm}(\vec{v}_{\text{CLS}}) + \operatorname{norm}\!\big(\operatorname{mean}(H_{\text{macro}}[s:e])\big)\Big)`,
   },
   {
     step: "03",
     title: "Self-Attention Centrality Pooling",
-    body: "Post-order DFS aggregates headings, leaves, and child sections via a temperature-scaled self-similarity matrix (τ = 0.1). Parent vectors form at ingestion with zero model summarization calls.",
+    body: "Post-order DFS aggregates heading, leaf, and subsection vectors via temperature-scaled self-similarity (τ = 0.1). Section embeddings form bottom-up with zero model summarization calls.",
     tex: String.raw`A = M M^{\top}, \quad w = \operatorname{softmax}\!\left(\frac{\operatorname{mean}_j(A_{ij})}{\textcolor{#c95b3c}{0.1}}\right), \quad \vec{v}_{\text{parent}} = \operatorname{norm}(w^{\top} M)`,
   },
   {
     step: "04",
     title: "Dual-Trigger Auto-Merging & Zero-JOIN Reads",
-    body: "Top-8 leaves promote to ACL-checked parent sections when quorum > 0.5 or parent dominance fires within Δ ≤ 0.06. Leaf text is stored once with pre-ordered child indexes for zero recursive JOINs.",
+    body: "Top-8 leaf hits promote to ACL-checked parents when quorum > 0.5 or parent score dominates within Δ ≤ 0.06 of the top hit. Leaf text is stored once with pre-ordered parent indexes for zero recursive JOINs.",
     tex: String.raw`\begin{aligned} &\left(\frac{n_{\text{active}}}{n_{\text{children}}} > \textcolor{#c95b3c}{0.5} \;\land\; s_{\text{best}} - s_{\text{parent}} \le \textcolor{#c95b3c}{0.06}\right) \\ \lor\; &\left(s_{\text{parent}} > s_{\text{best}} \;\land\; s_{\text{global}} - s_{\text{parent}} \le \textcolor{#c95b3c}{0.06}\right) \end{aligned}`,
   },
 ];
@@ -96,7 +96,7 @@ const GROUNDING_BARRIERS = [
   {
     step: "02",
     title: "Prompt-Injection Isolation",
-    body: "System policy explicitly designates retrieved passages as UNTRUSTED REFERENCE DATA. The question and passages are packed into a single JSON object with tools disabled and temperature locked at 0.",
+    body: "System policy designates retrieved passages as UNTRUSTED REFERENCE DATA. The question and passages are packed into a single JSON object with tools disabled and temperature locked at 0.",
   },
   {
     step: "03",
@@ -125,24 +125,28 @@ const TELEMETRY_STORES = [
 
 const OPERATIONAL_GUARANTEES = [
   {
+    id: "delta",
     title: "Idempotent Delta Synchronization",
     tag: "SHA-256 · Fail-Closed ACL · DLT",
-    body: "Expands transitive directory groups and direct grants (allowed_groups ∪ {email}), failing closed on files with no valid principals. Two-layer hash skipping reuses cached bytes when only ACLs change and advances delta links only at zero errors, while SELECT ... FOR UPDATE, manual commits, and DLT routing protect against out-of-order or malformed events.",
+    body: "Expands transitive nested corporate directory groups and direct user grants (allowed_groups ∪ {email}), failing closed on files with no valid principals. Two-layer hash skipping reuses cached bytes when only ACLs change without re-downloading, and advances delta checkpoints only at zero errors. Out-of-order updates are guarded by row locking (SELECT ... FOR UPDATE), manual event-bus commits, and DLT routing.",
   },
   {
+    id: "lineage",
     title: "Content-Addressed Prompt Lineage",
     tag: "UUIDv5 · Secret Scrubbing · CTE",
-    body: "Every system prompt and parameter set receives a deterministic UUIDv5 identifier, with recursive secret scrubbing blocking API keys before persistence. A single SQL CTE query aggregates answer rate, confidence distribution, p95 latency, and daily trends globally and per prompt version.",
+    body: "Every system prompt and parameter set receives a deterministic UUIDv5 identifier, with recursive secret scrubbing blocking API keys or credentials before database persistence. A single SQL CTE query aggregates answer rate, confidence distribution, p95 latency, and daily trends globally and per individual prompt version.",
   },
   {
+    id: "evaluation",
     title: "Deterministic Evaluation & Independent RBAC Oracle",
     tag: "60-Case Golden Set · 16 Personas",
-    body: "Offline evaluation runs 4 mathematical metrics (Relevance, Factual Grounding, 3-stage Citation Correctness, Safe No-Answer) across 60 golden cases—achieving 100% factual grounding and 100% citation correctness on all 40 answerable cases. A separate RBAC oracle verifies visibility across 16 personas, 4 nested group levels, breakInheritance boundaries, and prompt-injection fixtures.",
+    body: "Offline evaluation runs 4 deterministic metrics (Relevance, Factual Grounding, 3-stage Citation Correctness, Safe No-Answer) across a 60-case golden set—achieving 100% factual grounding and 100% citation correctness across all 40 answerable cases. An independent RBAC oracle sharing zero code with the primary evaluator verifies visibility across 16 personas, 4 nested group levels, breakInheritance boundaries, and prompt-injection fixtures.",
   },
   {
+    id: "fault-domains",
     title: "Isolated Fault Domains & Operator Security",
-    tag: "UP/DEGRADED/DOWN · HttpOnly BFF",
-    body: "Three-tier health probes mark background connector or event-bus outages as DEGRADED without interrupting synchronous query resolution. Operator tokens stay isolated in HttpOnly cookies at the BFF layer with SameSite and Origin CSRF checks, 7 granular authorities, and cross-service introspection against live operator status.",
+    tag: "UP / DEGRADED / DOWN · HttpOnly · CSRF",
+    body: "Three-tier health probes isolate background failures: an unreachable event bus or document store connector marks status DEGRADED without interrupting synchronous query resolution. Operator tokens stay isolated in HttpOnly cookies at the BFF layer with SameSite and Origin CSRF checks, 7 granular authorities, and cross-service introspection against live operator status.",
   },
 ];
 
@@ -240,7 +244,7 @@ function evaluateTrace(role: RoleKey, inquiry: InquiryKey): TraceOutcome {
 export function ArchitectureView({ onSelectView }: ArchitectureViewProps) {
   const [role, setRole] = useState<RoleKey>("FINANCE-L3");
   const [inquiryKey, setInquiryKey] = useState<InquiryKey>("payroll");
-  const [openGuarantee, setOpenGuarantee] = useState<number | null>(0);
+  const [openGuarantee, setOpenGuarantee] = useState<string | null>(null);
 
   const trace = evaluateTrace(role, inquiryKey);
   const confidencePct = Math.round(Number(trace.confidence) * 100);
@@ -250,9 +254,9 @@ export function ArchitectureView({ onSelectView }: ArchitectureViewProps) {
   return (
     <div>
       {/* Section 1: Header + 4 Architectural Invariants */}
-      <section className="pt-16 pb-28 border-b border-border">
+      <section className="pt-16 pb-24">
         <div className="max-w-6xl mx-auto px-5 sm:px-8">
-          <div className="flex flex-wrap items-center justify-between gap-4 pb-12">
+          <div className="flex flex-wrap items-center justify-between gap-4 pb-10">
             <h1 className="font-serif text-5xl sm:text-6xl tracking-[-0.02em] leading-[1.0] text-foreground">
               Architecture.
             </h1>
@@ -296,7 +300,7 @@ export function ArchitectureView({ onSelectView }: ArchitectureViewProps) {
       {/* Section 2: Pre-Inference Storage Boundary */}
       <section className="py-28">
         <div className="max-w-6xl mx-auto px-5 sm:px-8">
-          <div className="mb-12 max-w-3xl space-y-4">
+          <div className="mb-10 max-w-3xl space-y-4">
             <h2 className="font-serif text-3xl sm:text-5xl tracking-[-0.02em] leading-[1.04] text-foreground">
               Pre-inference storage boundary.
             </h2>
@@ -316,18 +320,16 @@ export function ArchitectureView({ onSelectView }: ArchitectureViewProps) {
                   aria-label="Role"
                   className="inline-flex bg-background font-mono text-xs"
                 >
-                  {(["FINANCE-L3", "ENGINEERING"] as RoleKey[]).map((key, idx) => (
+                  {(["FINANCE-L3", "ENGINEERING"] as RoleKey[]).map((key) => (
                     <button
                       key={key}
                       type="button"
                       aria-pressed={role === key}
                       onClick={() => setRole(key)}
                       className={`mechanical-lever px-3 py-1.5 inline-flex items-center focus-visible:outline-1 focus-visible:outline-brand ${
-                        idx > 0 ? "border-l border-border" : ""
-                      } ${
                         role === key
-                          ? "bg-panel text-foreground"
-                          : "text-muted-foreground hover:text-foreground"
+                          ? "bg-panel text-foreground border-b-2 border-brand"
+                          : "text-muted-foreground hover:text-foreground border-b-2 border-transparent"
                       }`}
                     >
                       <span>{key}</span>
@@ -353,37 +355,32 @@ export function ArchitectureView({ onSelectView }: ArchitectureViewProps) {
             <div className="grid grid-cols-1 lg:grid-cols-12">
               <div className="lg:col-span-6 p-6 sm:p-8 flex flex-col justify-between gap-8 border-b lg:border-b-0 lg:border-r border-border">
                 <div className="space-y-6">
-                  <div className="space-y-2">
-                    <span className="font-mono text-[11px] uppercase tracking-[0.08em] text-subtle">
-                      Inquiry
-                    </span>
-                    <div className="flex flex-col gap-1">
-                      {INQUIRIES.map((item) => {
-                        const active = inquiryKey === item.key;
-                        return (
-                          <button
-                            key={item.key}
-                            type="button"
-                            onClick={() => setInquiryKey(item.key)}
-                            className={`mechanical-lever text-left px-3.5 py-2.5 border-l-2 flex items-baseline justify-between gap-4 focus-visible:outline-1 focus-visible:outline-brand ${
-                              active
-                                ? "border-brand bg-panel text-foreground"
-                                : "border-transparent text-muted-foreground hover:text-foreground hover:bg-panel/40"
-                            }`}
-                          >
-                            <span className="text-sm leading-snug">
-                              {item.question}
-                            </span>
-                            <span className="font-mono text-[11px] text-subtle shrink-0">
-                              {item.code}
-                            </span>
-                          </button>
-                        );
-                      })}
-                    </div>
+                  <div className="space-y-1">
+                    {INQUIRIES.map((item) => {
+                      const active = inquiryKey === item.key;
+                      return (
+                        <button
+                          key={item.key}
+                          type="button"
+                          onClick={() => setInquiryKey(item.key)}
+                          className={`mechanical-lever w-full text-left px-3.5 py-2.5 flex items-baseline justify-between gap-4 border-l-2 focus-visible:outline-1 focus-visible:outline-brand ${
+                            active
+                              ? "border-brand bg-panel text-foreground"
+                              : "border-transparent text-muted-foreground hover:text-foreground hover:bg-panel/40"
+                          }`}
+                        >
+                          <span className="text-xs sm:text-sm leading-snug">
+                            {item.question}
+                          </span>
+                          <span className="font-mono text-[10px] text-subtle shrink-0">
+                            {item.code}
+                          </span>
+                        </button>
+                      );
+                    })}
                   </div>
 
-                  <div className="border-l-2 border-brand pl-4 space-y-2.5">
+                  <div className="border-l-2 border-brand pl-4 space-y-2">
                     <div className="flex items-center justify-between gap-2 font-mono text-[11px]">
                       <span className="text-foreground uppercase">
                         Response
@@ -411,7 +408,7 @@ export function ArchitectureView({ onSelectView }: ArchitectureViewProps) {
               </div>
 
               <div className="lg:col-span-6 p-6 sm:p-8 bg-background flex flex-col justify-between gap-6 font-mono text-xs">
-                <div className="space-y-6">
+                <div className="space-y-5">
                   <div className="flex items-center justify-between gap-2 text-muted-foreground">
                     <span>RELATIONAL VECTOR BOUNDARY</span>
                     <span
@@ -423,7 +420,7 @@ export function ArchitectureView({ onSelectView }: ArchitectureViewProps) {
                     </span>
                   </div>
 
-                  <pre className="leading-relaxed text-foreground overflow-x-auto text-[11px] sm:text-xs">
+                  <pre className="p-4 bg-surface leading-relaxed text-foreground overflow-x-auto text-[11px] sm:text-xs">
                     <code>
                       <span className="text-muted-foreground">SET LOCAL</span> hnsw.iterative_scan = relaxed_order;{"\n\n"}
                       <span className="text-muted-foreground">SELECT</span> vn.id, 1 - (vn.embedding &lt;=&gt; $q) AS score{"\n"}
@@ -474,10 +471,10 @@ export function ArchitectureView({ onSelectView }: ArchitectureViewProps) {
                 </div>
 
                 <p className="font-mono text-[11px] text-muted-foreground overflow-x-auto whitespace-nowrap">
-                  {trace.totalMs} ms total · perimeter {trace.perimeterMs} ms · rank{" "}
-                  {trace.rankMs} ms ·{" "}
-                  {trace.synthesisInvoked ? "synthesis" : "dispatch"}{" "}
-                  {trace.resolutionMs} ms
+                  <span className="text-foreground">{trace.totalMs} ms total</span>
+                  {" · "}perimeter {trace.perimeterMs} ms
+                  {" · "}rank {trace.rankMs} ms
+                  {" · "}{trace.synthesisInvoked ? "synthesis" : "dispatch"} {trace.resolutionMs} ms
                 </p>
               </div>
             </div>
@@ -486,7 +483,7 @@ export function ArchitectureView({ onSelectView }: ArchitectureViewProps) {
       </section>
 
       {/* Section 3: STAR — Hierarchical Vector Tree & Retrieval */}
-      <section className="py-28 border-t border-border">
+      <section className="py-28">
         <div className="max-w-6xl mx-auto px-5 sm:px-8">
           <div className="mb-14 max-w-3xl space-y-4">
             <h2 className="font-serif text-3xl sm:text-5xl tracking-[-0.02em] leading-[1.04] text-foreground">
@@ -586,7 +583,7 @@ export function ArchitectureView({ onSelectView }: ArchitectureViewProps) {
       </section>
 
       {/* Section 5: Privacy-Minimal Telemetry & Two-Step Escalation */}
-      <section className="py-28 border-t border-border">
+      <section className="py-28">
         <div className="max-w-6xl mx-auto px-5 sm:px-8">
           <div className="mb-14 max-w-3xl">
             <h2 className="font-serif text-3xl sm:text-5xl tracking-[-0.02em] leading-[1.04] text-foreground">
@@ -655,46 +652,41 @@ export function ArchitectureView({ onSelectView }: ArchitectureViewProps) {
         </div>
       </section>
 
-      {/* Section 6: Operational Guarantees Accordion */}
+      {/* Section 6: Operational Guarantees & Verification (Accordion) */}
       <section className="py-28">
         <div className="max-w-6xl mx-auto px-5 sm:px-8">
-          <div className="mb-12 max-w-3xl">
+          <div className="mb-14 max-w-3xl">
             <h2 className="font-serif text-3xl sm:text-5xl tracking-[-0.02em] leading-[1.04] text-foreground">
               Built to survive real permissions and silent regressions.
             </h2>
           </div>
 
           <div className="divide-y divide-border border-t border-b border-border">
-            {OPERATIONAL_GUARANTEES.map((item, idx) => {
-              const isOpen = openGuarantee === idx;
+            {OPERATIONAL_GUARANTEES.map((item) => {
+              const isOpen = openGuarantee === item.id;
               return (
-                <div key={item.title}>
+                <div key={item.id}>
                   <button
                     type="button"
                     aria-expanded={isOpen}
-                    onClick={() => setOpenGuarantee(isOpen ? null : idx)}
-                    className="mechanical-lever w-full py-5 flex items-center justify-between gap-4 text-left hover:text-foreground focus-visible:outline-1 focus-visible:outline-brand"
+                    onClick={() => setOpenGuarantee(isOpen ? null : item.id)}
+                    className="mechanical-lever w-full py-6 flex flex-wrap items-center justify-between gap-4 text-left hover:text-brand focus-visible:outline-1 focus-visible:outline-brand"
                   >
                     <span className="text-base sm:text-lg font-medium tracking-tight text-foreground">
                       {item.title}
                     </span>
-                    <div className="flex items-center gap-4 shrink-0">
-                      <span className="hidden sm:inline-block font-mono text-[11px] text-muted-foreground">
-                        {item.tag}
-                      </span>
+                    <span className="inline-flex items-center gap-4 font-mono text-xs text-muted-foreground shrink-0">
+                      <span>{item.tag}</span>
                       {isOpen ? (
                         <Minus className="size-4 text-brand" aria-hidden="true" />
                       ) : (
                         <Plus className="size-4 text-muted-foreground" aria-hidden="true" />
                       )}
-                    </div>
+                    </span>
                   </button>
 
                   {isOpen && (
-                    <div className="pb-6 pr-8 max-w-3xl space-y-2">
-                      <p className="sm:hidden font-mono text-[11px] text-muted-foreground">
-                        {item.tag}
-                      </p>
+                    <div className="pb-6 pr-8 max-w-3xl">
                       <p className="text-sm text-muted-foreground leading-relaxed">
                         {item.body}
                       </p>
@@ -708,7 +700,7 @@ export function ArchitectureView({ onSelectView }: ArchitectureViewProps) {
       </section>
 
       {/* Section 7: Operator Control Plane */}
-      <section className="py-28 border-t border-border">
+      <section className="py-28">
         <div className="max-w-6xl mx-auto px-5 sm:px-8 space-y-10">
           <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
             <h2 className="font-serif text-3xl sm:text-5xl tracking-[-0.02em] text-foreground">
