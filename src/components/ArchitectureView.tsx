@@ -1,6 +1,8 @@
 import { ArrowLeft, ArrowUpRight } from "lucide-react";
-import { useState } from "react";
-import controlPlaneImage from "../assets/control-plane.webp";
+import { useRef, useState } from "react";
+import cpAnalyticsImage from "../assets/cp-analytics.webp";
+import cpEscalationImage from "../assets/cp-escalation.webp";
+import cpLogsImage from "../assets/cp-logs.webp";
 import { DASHBOARD_HREF, type ViewMode } from "../config";
 import { EscalationStateMachine } from "./EscalationStateMachine";
 import { MathBlock } from "./MathBlock";
@@ -135,20 +137,32 @@ const OPERATIONAL_GUARANTEES = [
 
 const CONTROL_PLANE_MODULES = [
   {
+    id: "analytics",
     title: "Outcome Analytics",
     body: "Single-query CTE telemetry across outcomes, confidence tiers, and p95 latency.",
+    image: cpAnalyticsImage,
+    alt: "SoVa Outcome Analytics displaying total questions, answer rate, average confidence, latency percentiles, and daily UTC trend",
   },
   {
+    id: "escalations",
     title: "Escalation Queue",
     body: "State-machine ticket triage with retrieved context, draft responses, and immutable status history.",
+    image: cpEscalationImage,
+    alt: "SoVa Escalation Detail view displaying question context, expert resolution form, and status transition history",
   },
   {
+    id: "prompts",
     title: "Prompt Lineage",
     body: "Read-only inspection of UUIDv5 prompt versions paired with their scoped production outcomes.",
+    image: cpAnalyticsImage,
+    alt: "SoVa Prompt Lineage scoped outcome analytics view",
   },
   {
+    id: "audit",
     title: "Audit & Access",
     body: "Paginated ingestion and generation traces cross-linked to escalations, prompt versions, users, and operators.",
+    image: cpLogsImage,
+    alt: "SoVa Generation Logs table displaying query traces, outcomes, confidence scores, and latencies",
   },
 ];
 
@@ -227,6 +241,11 @@ function evaluateTrace(role: RoleKey, inquiry: InquiryKey): TraceOutcome {
 export function ArchitectureView({ onSelectView }: ArchitectureViewProps) {
   const [role, setRole] = useState<RoleKey>("FINANCE-L3");
   const [inquiryKey, setInquiryKey] = useState<InquiryKey>("payroll");
+  const [activeScreen, setActiveScreen] = useState(0);
+  const tabRefs = useRef<(HTMLButtonElement | null)[]>([]);
+
+  const selectedScreen =
+    CONTROL_PLANE_MODULES[activeScreen] ?? CONTROL_PLANE_MODULES[0];
 
   const trace = evaluateTrace(role, inquiryKey);
   const confidencePct = Math.round(Number(trace.confidence) * 100);
@@ -649,23 +668,64 @@ export function ArchitectureView({ onSelectView }: ArchitectureViewProps) {
 
           <div className="border border-border bg-background">
             <img
-              src={controlPlaneImage}
-              alt="SoVa operator control plane displaying outcome analytics, confidence scores, and latency distribution"
+              src={selectedScreen.image}
+              alt={selectedScreen.alt}
               className="w-full h-auto block"
             />
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8 border-t border-border pt-8">
-            {CONTROL_PLANE_MODULES.map((item) => (
-              <div key={item.title} className="space-y-2">
-                <h3 className="text-sm font-medium text-foreground">
-                  {item.title}
-                </h3>
-                <p className="text-xs text-muted-foreground leading-relaxed">
-                  {item.body}
-                </p>
-              </div>
-            ))}
+          <div
+            role="tablist"
+            aria-label="Control Plane screens"
+            className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-x-8 gap-y-6 border-t border-border"
+          >
+            {CONTROL_PLANE_MODULES.map((item, idx) => {
+              const isActive = idx === activeScreen;
+              return (
+                <button
+                  key={item.id}
+                  ref={(el) => {
+                    tabRefs.current[idx] = el;
+                  }}
+                  type="button"
+                  role="tab"
+                  aria-selected={isActive}
+                  tabIndex={isActive ? 0 : -1}
+                  onClick={() => setActiveScreen(idx)}
+                  onKeyDown={(e) => {
+                    if (e.key === "ArrowRight") {
+                      e.preventDefault();
+                      const next = (idx + 1) % CONTROL_PLANE_MODULES.length;
+                      setActiveScreen(next);
+                      tabRefs.current[next]?.focus();
+                    } else if (e.key === "ArrowLeft") {
+                      e.preventDefault();
+                      const prev =
+                        (idx - 1 + CONTROL_PLANE_MODULES.length) %
+                        CONTROL_PLANE_MODULES.length;
+                      setActiveScreen(prev);
+                      tabRefs.current[prev]?.focus();
+                    }
+                  }}
+                  className={`mechanical-lever text-left pt-6 -mt-px border-t-2 space-y-2 focus-visible:outline-1 focus-visible:outline-brand ${
+                    isActive
+                      ? "border-brand text-foreground"
+                      : "border-transparent text-muted-foreground hover:text-foreground"
+                  }`}
+                >
+                  <span className="block text-sm font-medium">
+                    {item.title}
+                  </span>
+                  <span
+                    className={`block text-xs leading-relaxed ${
+                      isActive ? "text-muted-foreground" : "text-subtle"
+                    }`}
+                  >
+                    {item.body}
+                  </span>
+                </button>
+              );
+            })}
           </div>
         </div>
       </section>
