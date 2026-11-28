@@ -3,6 +3,7 @@ import { useRef, useState } from "react";
 import cpAnalyticsImage from "../assets/cp-analytics.webp";
 import cpEscalationImage from "../assets/cp-escalation.webp";
 import cpLogsImage from "../assets/cp-logs.webp";
+import cpPromptImage from "../assets/cp-prompt.webp";
 import { DASHBOARD_HREF, type ViewMode } from "../config";
 import { EscalationStateMachine } from "./EscalationStateMachine";
 import { MathBlock } from "./MathBlock";
@@ -154,8 +155,8 @@ const CONTROL_PLANE_MODULES = [
     id: "prompts",
     title: "Prompt Lineage",
     body: "Read-only inspection of UUIDv5 prompt versions paired with their scoped production outcomes.",
-    image: cpAnalyticsImage,
-    alt: "SoVa Prompt Lineage scoped outcome analytics view",
+    image: cpPromptImage,
+    alt: "SoVa Prompt Lineage displaying UUIDv5 system prompt, metadata, and scoped outcome analytics",
   },
   {
     id: "audit",
