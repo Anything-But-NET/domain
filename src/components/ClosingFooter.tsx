@@ -24,7 +24,7 @@ export function ClosingFooter({ view, onSelectView }: ClosingFooterProps) {
           <button
             type="button"
             onClick={() => onSelectView(nextView)}
-            className="mechanical-lever text-muted-foreground hover:text-foreground uppercase tracking-[0.06em] focus-visible:outline-1 focus-visible:outline-brand"
+            className="cursor-pointer mechanical-lever text-muted-foreground hover:text-foreground uppercase tracking-[0.06em] focus-visible:outline-1 focus-visible:outline-brand"
           >
             {view === "overview" ? "Architecture" : "Overview"}
           </button>

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 type EscalationState =
   | "PENDING"
@@ -49,12 +49,38 @@ const TRANSITIONS: Record<EscalationState, EscalationState[]> = {
 
 export function EscalationStateMachine() {
   const [selected, setSelected] = useState<EscalationState>("PENDING");
+  const [prefersReducedMotion] = useState(() =>
+    typeof window !== "undefined"
+      ? window.matchMedia("(prefers-reduced-motion: reduce)").matches
+      : false,
+  );
+  const [edgesDrawn, setEdgesDrawn] = useState(prefersReducedMotion);
+  const containerRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (edgesDrawn || !containerRef.current) return;
+    const el = containerRef.current;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) {
+          setEdgesDrawn(true);
+          observer.disconnect();
+        }
+      },
+      { threshold: 0.25 },
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [edgesDrawn]);
 
   const targets = TRANSITIONS[selected];
   const isTerminal = targets.length === 0;
 
   return (
-    <div className="border-t border-b border-border bg-background">
+    <div
+      ref={containerRef}
+      className="border-t border-b border-border bg-background"
+    >
       <div className="py-5 overflow-x-auto">
         <svg
           viewBox="0 0 518 184"
@@ -107,8 +133,15 @@ export function EscalationStateMachine() {
               fill="none"
               stroke="#ece9e1"
               strokeWidth="1"
+              pathLength={1}
+              strokeDasharray={1}
+              strokeDashoffset={edgesDrawn ? 0 : 1}
               markerEnd="url(#esc-arrow-active)"
-              className="mechanical-lever"
+              style={{
+                transition: prefersReducedMotion
+                  ? "none"
+                  : "stroke-dashoffset 300ms cubic-bezier(0.2, 0, 0, 1)",
+              }}
             />
           ))}
 
@@ -139,7 +172,7 @@ export function EscalationStateMachine() {
                   }
                 }}
                 opacity={dimmed ? 0.3 : 1}
-                className="cursor-pointer outline-none mechanical-lever"
+                className="group cursor-pointer outline-none mechanical-lever"
               >
                 <rect
                   x={node.x}
@@ -149,6 +182,11 @@ export function EscalationStateMachine() {
                   fill="#0b0b0a"
                   stroke={strokeColor}
                   strokeWidth="1"
+                  className={
+                    isSelected
+                      ? "fill-[#0b0b0a] group-hover:fill-[#161614] transition-colors duration-150"
+                      : "fill-[#0b0b0a] group-hover:fill-[#161614] group-hover:stroke-[#ece9e1] transition-colors duration-150"
+                  }
                 />
                 <text
                   x={node.x + node.w / 2}
@@ -167,17 +205,22 @@ export function EscalationStateMachine() {
         </svg>
       </div>
 
-      <div className="py-2.5 border-t border-border font-mono text-[11px] text-muted-foreground overflow-x-auto whitespace-nowrap">
-        {isTerminal ? (
-          <span>
-            <span className="text-foreground">{selected}</span> — no outgoing transitions
-          </span>
-        ) : (
-          <span>
-            FROM <span className="text-brand">{selected}</span> →{" "}
-            <span className="text-foreground">{targets.join(", ")}</span>
-          </span>
-        )}
+      <div className="py-2.5 border-t border-border font-mono text-[11px] text-muted-foreground flex items-center justify-between gap-4 overflow-x-auto whitespace-nowrap">
+        <span>
+          {isTerminal ? (
+            <>
+              <span className="text-foreground">{selected}</span> — no outgoing transitions
+            </>
+          ) : (
+            <>
+              FROM <span className="text-brand">{selected}</span> →{" "}
+              <span className="text-foreground">{targets.join(", ")}</span>
+            </>
+          )}
+        </span>
+        <span className="font-mono text-[10px] tracking-[0.08em] uppercase text-subtle shrink-0">
+          SELECT STATE TO INSPECT
+        </span>
       </div>
     </div>
   );

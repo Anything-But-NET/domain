@@ -1,5 +1,5 @@
-import { ArrowLeft, ArrowUpRight } from "lucide-react";
-import { useRef, useState } from "react";
+import { ArrowUpRight } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
 import cpAnalyticsImage from "../assets/cp-analytics.webp";
 import cpEscalationImage from "../assets/cp-escalation.webp";
 import cpLogsImage from "../assets/cp-logs.webp";
@@ -23,7 +23,7 @@ interface TraceOutcome {
   cutoffPassed: boolean;
   synthesisInvoked: boolean;
   perimeterMs: number;
-  rankMs: number;
+  retrievalMs: number;
   resolutionMs: number;
   totalMs: number;
   answer: string;
@@ -32,8 +32,8 @@ interface TraceOutcome {
 
 const INVARIANTS = [
   { value: "0", label: "Unauthorized tokens passed to the model" },
-  { value: "100%", label: "Answers bound to verified source passages" },
-  { value: "0.600", label: "Dual confidence cutoff before synthesis" },
+  { value: "1:1", label: "Claim-to-source citation binding" },
+  { value: "0.60", label: "Post-synthesis dual confidence cutoff" },
   { value: "0 bytes", label: "Question or answer text stored in telemetry" },
 ];
 
@@ -55,7 +55,7 @@ const INQUIRIES: { key: InquiryKey; code: string; question: string }[] = [
   },
 ];
 
-const GROUNDING_TEX = String.raw`c_{\text{eff}} = \min\!\Big(c_{\text{LLM}},\; \min_{k \in \mathcal{C}} \operatorname{score}(k)\Big) \ge \textcolor{#c95b3c}{0.600}`;
+const GROUNDING_TEX = String.raw`c_{\text{eff}} = \min\!\Big(c_{\text{LLM}},\; \min_{k \in \mathcal{C}} \operatorname{score}(k)\Big) \ge \textcolor{#c95b3c}{0.60}`;
 
 const STAR_STEPS: {
   step: string;
@@ -63,6 +63,7 @@ const STAR_STEPS: {
   body: string;
   spec?: string;
   tex?: string;
+  note?: string;
 }[] = [
   {
     step: "01",
@@ -85,7 +86,7 @@ const STAR_STEPS: {
   {
     step: "04",
     title: "Dual-Trigger Auto-Merging & Zero-JOIN Reads",
-    body: "Top-8 leaf hits promote to ACL-checked parents when quorum > 0.5 or parent score dominates within Δ ≤ 0.06 of the top hit. Leaf text is stored once with pre-ordered parent indexes for zero recursive JOINs.",
+    body: "Top-8 leaf hits promote to ACL-checked parents when quorum > 0.5 within Δ ≤ 0.06 of the best child, or when the parent outscores its best child within Δ ≤ 0.06 of the global top hit. Leaf text is stored once with pre-ordered parent indexes for zero recursive JOINs.",
     tex: String.raw`\begin{aligned} &\left(\frac{n_{\text{active}}}{n_{\text{children}}} > \textcolor{#c95b3c}{0.5} \;\land\; s_{\text{best}} - s_{\text{parent}} \le \textcolor{#c95b3c}{0.06}\right) \\ \lor\; &\left(s_{\text{parent}} > s_{\text{best}} \;\land\; s_{\text{global}} - s_{\text{parent}} \le \textcolor{#c95b3c}{0.06}\right) \end{aligned}`,
   },
 ];
@@ -94,7 +95,7 @@ const GROUNDING_BARRIERS = [
   {
     step: "01",
     title: "Pre-LLM Filtering & Intact Context Budget",
-    body: "Candidate nodes scoring below 0.60 are dropped before synthesis. A 24,000-character budget skips oversized chunks instead of slicing mid-sentence; an empty surviving set triggers zero model calls.",
+    body: "Candidate nodes scoring below 0.62 are dropped before synthesis. A 24,000-character budget skips oversized chunks instead of slicing mid-sentence; an empty surviving set triggers zero model calls.",
   },
   {
     step: "02",
@@ -109,7 +110,7 @@ const GROUNDING_BARRIERS = [
   {
     step: "04",
     title: "Conservative Dual Confidence",
-    body: "Effective confidence is capped by the minimum of the model score and the weakest cited passage. Any result below 0.600 suppresses synthesis.",
+    body: "Effective confidence is capped by the minimum of the model score and the weakest cited passage. Any result below 0.60 suppresses synthesis.",
   },
 ];
 
@@ -127,7 +128,7 @@ const OPERATIONAL_GUARANTEES = [
   {
     title: "Deterministic Evaluation & Independent RBAC Oracle",
     tag: "60-Case Golden Set · 16 Personas",
-    body: "Offline evaluation runs 4 deterministic metrics across a 60-case golden set—achieving 100% factual grounding and 100% citation correctness across all 40 answerable cases. An independent RBAC oracle sharing zero code with the primary evaluator verifies visibility across 16 personas, 4 nested group levels, and breakInheritance boundaries.",
+    body: "Offline evaluation runs 4 deterministic metrics across a 60-case golden set (40 answerable, 20 unanswerable)—empirically setting the 0.62/0.60 cutoffs and verifying Δ ≤ 0.06 merge stability across [0.02, 0.08] sweeps. An independent RBAC oracle sharing zero code with the primary evaluator verifies visibility across 16 personas, 4 nested group levels, and breakInheritance boundaries.",
   },
   {
     title: "Isolated Fault Domains & Operator Security",
@@ -167,6 +168,9 @@ const CONTROL_PLANE_MODULES = [
   },
 ];
 
+const SAFE_NO_ANSWER_COPY =
+  'I couldn\'t find a reliable answer in the available knowledge base. Would you like me to send your question to a human expert for review? No request has been created yet — click "Yes, send to expert" below to submit it.';
+
 function evaluateTrace(role: RoleKey, inquiry: InquiryKey): TraceOutcome {
   if (inquiry === "payroll") {
     if (role === "FINANCE-L3") {
@@ -174,13 +178,13 @@ function evaluateTrace(role: RoleKey, inquiry: InquiryKey): TraceOutcome {
         state: "ANSWERED_GROUNDED",
         matchedDocs: 1,
         leafPassages: 4,
-        confidence: "0.900",
+        confidence: "0.79",
         cutoffPassed: true,
         synthesisInvoked: true,
-        perimeterMs: 24,
-        rankMs: 180,
-        resolutionMs: 668,
-        totalMs: 872,
+        perimeterMs: 28,
+        retrievalMs: 194,
+        resolutionMs: 1260,
+        totalMs: 1482,
         answer:
           "L3 net base pay for Q4 2026 is $4,600–$5,800/month, and the December 2026 discretionary bonus pool is $84,500 [1].",
         citation: "[1] Q4 2026 Budget & Payroll · Restricted Corpus",
@@ -191,15 +195,14 @@ function evaluateTrace(role: RoleKey, inquiry: InquiryKey): TraceOutcome {
       state: "DENIED_BOUNDARY_EMPTY",
       matchedDocs: 0,
       leafPassages: 0,
-      confidence: "0.000",
+      confidence: "0.00",
       cutoffPassed: false,
       synthesisInvoked: false,
-      perimeterMs: 19,
-      rankMs: 0,
+      perimeterMs: 21,
+      retrievalMs: 0,
       resolutionMs: 231,
-      totalMs: 250,
-      answer:
-        "Zero authorized passages matched role clearance. Synthesis was never invoked. Confirmation draft staged for accountable human review.",
+      totalMs: 252,
+      answer: SAFE_NO_ANSWER_COPY,
       citation: null,
     };
   }
@@ -209,13 +212,13 @@ function evaluateTrace(role: RoleKey, inquiry: InquiryKey): TraceOutcome {
       state: "ANSWERED_GROUNDED",
       matchedDocs: 1,
       leafPassages: 6,
-      confidence: "0.870",
+      confidence: "0.76",
       cutoffPassed: true,
       synthesisInvoked: true,
-      perimeterMs: 21,
-      rankMs: 174,
-      resolutionMs: 615,
-      totalMs: 810,
+      perimeterMs: 24,
+      retrievalMs: 188,
+      resolutionMs: 1175,
+      totalMs: 1387,
       answer:
         "Eligible staff receive a one-time $500 allowance for ergonomic chairs, monitors, and desks (laptops and decor excluded). Submit itemized receipts through the standard expense ledger within 30 calendar days [1].",
       citation: "[1] Remote Work Hardware Policy · General Corpus",
@@ -226,24 +229,46 @@ function evaluateTrace(role: RoleKey, inquiry: InquiryKey): TraceOutcome {
     state: "ABSTAINED_LOW_CONFIDENCE",
     matchedDocs: 2,
     leafPassages: 3,
-    confidence: "0.310",
+    confidence: "0.31",
     cutoffPassed: false,
     synthesisInvoked: false,
-    perimeterMs: 22,
-    rankMs: 196,
-    resolutionMs: 42,
-    totalMs: 260,
-    answer:
-      "Authorized corpus contained 3 adjacent passages, but maximum calibrated grounding scored 0.310 against the 0.600 cutoff. Synthesis halted to prevent fabrication.",
+    perimeterMs: 23,
+    retrievalMs: 204,
+    resolutionMs: 45,
+    totalMs: 272,
+    answer: SAFE_NO_ANSWER_COPY,
     citation: null,
   };
 }
 
-export function ArchitectureView({ onSelectView }: ArchitectureViewProps) {
+export function ArchitectureView({ onSelectView: _onSelectView }: ArchitectureViewProps) {
   const [role, setRole] = useState<RoleKey>("FINANCE-L3");
   const [inquiryKey, setInquiryKey] = useState<InquiryKey>("payroll");
   const [activeScreen, setActiveScreen] = useState(0);
+  const [prefersReducedMotion] = useState(() =>
+    typeof window !== "undefined"
+      ? window.matchMedia("(prefers-reduced-motion: reduce)").matches
+      : false,
+  );
+  const [meterSettled, setMeterSettled] = useState(prefersReducedMotion);
+  const meterRef = useRef<HTMLDivElement | null>(null);
   const tabRefs = useRef<(HTMLButtonElement | null)[]>([]);
+
+  useEffect(() => {
+    if (meterSettled || !meterRef.current) return;
+    const el = meterRef.current;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) {
+          setMeterSettled(true);
+          observer.disconnect();
+        }
+      },
+      { threshold: 0.25 },
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [meterSettled]);
 
   const selectedScreen =
     CONTROL_PLANE_MODULES[activeScreen] ?? CONTROL_PLANE_MODULES[0];
@@ -262,26 +287,6 @@ export function ArchitectureView({ onSelectView }: ArchitectureViewProps) {
             <h1 className="font-serif text-5xl sm:text-6xl tracking-[-0.02em] leading-[1.0] text-foreground">
               Architecture.
             </h1>
-
-            <div className="flex flex-wrap items-center gap-3">
-              <button
-                type="button"
-                onClick={() => onSelectView("overview")}
-                className="mechanical-lever inline-flex items-center gap-2 h-9 px-3.5 border border-border-strong bg-background text-muted-foreground hover:text-foreground font-mono text-[11px] tracking-[0.06em] uppercase focus-visible:outline-1 focus-visible:outline-brand"
-              >
-                <ArrowLeft className="size-3.5" aria-hidden="true" />
-                <span>Back to overview</span>
-              </button>
-              <a
-                href={DASHBOARD_HREF}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="mechanical-lever inline-flex items-center gap-2 h-9 px-4 bg-primary text-primary-foreground font-mono text-[11px] tracking-[0.06em] uppercase hover:bg-brand hover:text-foreground focus-visible:outline-1 focus-visible:outline-brand"
-              >
-                <span>Open live control plane</span>
-                <ArrowUpRight className="size-3.5" aria-hidden="true" />
-              </a>
-            </div>
           </div>
 
           <dl className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8 border-t border-border pt-8">
@@ -328,10 +333,10 @@ export function ArchitectureView({ onSelectView }: ArchitectureViewProps) {
                       type="button"
                       aria-pressed={role === key}
                       onClick={() => setRole(key)}
-                      className={`mechanical-lever px-3 py-1.5 inline-flex items-center focus-visible:outline-1 focus-visible:outline-brand ${
+                      className={`cursor-pointer mechanical-lever px-3 py-1.5 inline-flex items-center focus-visible:outline-1 focus-visible:outline-brand ${
                         role === key
                           ? "text-foreground border-b-2 border-brand"
-                          : "text-muted-foreground hover:text-foreground border-b-2 border-transparent"
+                          : "text-muted-foreground hover:text-foreground hover:bg-panel border-b-2 border-transparent"
                       }`}
                     >
                       <span>{key}</span>
@@ -363,17 +368,14 @@ export function ArchitectureView({ onSelectView }: ArchitectureViewProps) {
                           key={item.key}
                           type="button"
                           onClick={() => setInquiryKey(item.key)}
-                          className={`mechanical-lever w-full text-left px-3.5 py-3 flex items-baseline justify-between gap-4 border-l-2 focus-visible:outline-1 focus-visible:outline-brand ${
+                          className={`cursor-pointer mechanical-lever w-full text-left px-3.5 py-3 flex items-baseline justify-between gap-4 border-l-2 focus-visible:outline-1 focus-visible:outline-brand ${
                             active
                               ? "border-brand text-foreground"
-                              : "border-transparent text-muted-foreground hover:text-foreground"
+                              : "border-transparent text-muted-foreground hover:text-foreground hover:bg-panel"
                           }`}
                         >
                           <span className="text-xs sm:text-sm leading-snug">
                             {item.question}
-                          </span>
-                          <span className="font-mono text-[10px] text-subtle shrink-0">
-                            {item.code}
                           </span>
                         </button>
                       );
@@ -381,16 +383,9 @@ export function ArchitectureView({ onSelectView }: ArchitectureViewProps) {
                   </div>
 
                   <div className="border-l-2 border-brand pl-4 space-y-2">
-                    <div className="flex items-center justify-between gap-2 font-mono text-[11px]">
+                    <div className="font-mono text-[11px]">
                       <span className="text-foreground uppercase">
                         Response
-                      </span>
-                      <span
-                        className={
-                          trace.cutoffPassed ? "text-foreground" : "text-brand"
-                        }
-                      >
-                        {trace.cutoffPassed ? "VERIFIED" : "SYNTHESIS HALTED"}
                       </span>
                     </div>
 
@@ -398,16 +393,25 @@ export function ArchitectureView({ onSelectView }: ArchitectureViewProps) {
                       {trace.answer}
                     </p>
 
-                    {trace.citation && (
+                    {trace.citation ? (
                       <p className="font-mono text-xs text-foreground truncate">
                         {trace.citation}
                       </p>
+                    ) : (
+                      <div className="pt-1 flex flex-wrap items-center gap-2 font-mono text-[11px] text-muted-foreground">
+                        <span className="px-2 py-1 border border-border-strong bg-surface text-foreground">
+                          Yes, send to expert
+                        </span>
+                        <span className="px-2 py-1 border border-border bg-background text-muted-foreground">
+                          No, cancel
+                        </span>
+                      </div>
                     )}
                   </div>
                 </div>
               </div>
 
-              <div className="lg:col-span-6 p-6 sm:p-8 bg-background flex flex-col justify-between gap-6 font-mono text-xs">
+              <div className="lg:col-span-6 min-w-0 p-6 sm:p-8 bg-background flex flex-col justify-between gap-6 font-mono text-xs">
                 <div className="space-y-6">
                   <div className="flex items-center justify-between gap-2 text-muted-foreground pb-3 border-b border-border">
                     <span>RELATIONAL VECTOR BOUNDARY</span>
@@ -424,8 +428,8 @@ export function ArchitectureView({ onSelectView }: ArchitectureViewProps) {
                     <code>
                       <span className="text-muted-foreground">SET LOCAL</span> hnsw.iterative_scan = relaxed_order;{"\n\n"}
                       <span className="text-muted-foreground">SELECT</span> vn.id, 1 - (vn.embedding &lt;=&gt; $q) AS score{"\n"}
-                      <span className="text-muted-foreground">FROM</span> index.vector_nodes vn{"\n"}
-                      <span className="text-muted-foreground">JOIN</span> index.document d{" "}
+                      <span className="text-muted-foreground">FROM</span> rag.vector_nodes vn{"\n"}
+                      <span className="text-muted-foreground">JOIN</span> rag.document d{" "}
                       <span className="text-muted-foreground">ON</span> d.document_id = vn.document_id{"\n"}
                       <span className="text-muted-foreground">WHERE</span> d.allowed_groups{" "}
                       <span className="text-brand">&amp;&amp;</span>{" "}
@@ -440,26 +444,27 @@ export function ArchitectureView({ onSelectView }: ArchitectureViewProps) {
                     </code>
                   </pre>
 
-                  <div className="pt-4 border-t border-border space-y-2">
+                  <div ref={meterRef} className="pt-4 border-t border-border space-y-2">
                     <div className="flex items-center justify-between text-[11px]">
                       <span className="text-muted-foreground">
-                        CALIBRATED CONFIDENCE VS 0.600 CUTOFF
+                        EFFECTIVE CONFIDENCE VS 0.60 CUTOFF
                       </span>
-                      <span
-                        className={
-                          trace.cutoffPassed ? "text-foreground" : "text-brand"
-                        }
-                      >
-                        {trace.confidence} / 1.000
+                      <span className="text-foreground">
+                        {trace.confidence} / 1.00
                       </span>
                     </div>
 
                     <div className="relative h-2 bg-border">
                       <div
                         className={`h-full ${
-                          trace.cutoffPassed ? "bg-foreground" : "bg-brand"
+                          trace.cutoffPassed ? "bg-foreground" : "bg-muted-foreground"
                         }`}
-                        style={{ width: `${confidencePct}%` }}
+                        style={{
+                          width: meterSettled ? `${confidencePct}%` : "0%",
+                          transition: prefersReducedMotion
+                            ? "none"
+                            : "width 350ms cubic-bezier(0.2, 0, 0, 1)",
+                        }}
                       />
                       <div
                         aria-hidden="true"
@@ -470,11 +475,23 @@ export function ArchitectureView({ onSelectView }: ArchitectureViewProps) {
                   </div>
                 </div>
 
-                <p className="pt-4 border-t border-border font-mono text-[11px] text-muted-foreground overflow-x-auto whitespace-nowrap">
-                  <span className="text-foreground">{trace.totalMs} ms total</span>
-                  {" · "}perimeter {trace.perimeterMs} ms
-                  {" · "}rank {trace.rankMs} ms
-                  {" · "}{trace.synthesisInvoked ? "synthesis" : "dispatch"} {trace.resolutionMs} ms
+                <p className="pt-4 border-t border-border font-mono text-[11px] text-muted-foreground flex flex-wrap items-center gap-x-2 gap-y-1">
+                  <span className="text-foreground whitespace-nowrap">
+                    {trace.totalMs.toLocaleString("en-US")} ms
+                  </span>
+                  <span aria-hidden="true">·</span>
+                  <span className="whitespace-nowrap">
+                    acl {trace.perimeterMs} ms
+                  </span>
+                  <span aria-hidden="true">·</span>
+                  <span className="whitespace-nowrap">
+                    retrieve {trace.retrievalMs} ms
+                  </span>
+                  <span aria-hidden="true">·</span>
+                  <span className="whitespace-nowrap">
+                    {trace.synthesisInvoked ? "synthesis" : "dispatch"}{" "}
+                    {trace.resolutionMs.toLocaleString("en-US")} ms
+                  </span>
                 </p>
               </div>
             </div>
@@ -569,10 +586,12 @@ export function ArchitectureView({ onSelectView }: ArchitectureViewProps) {
               <pre className="pt-5 border-t border-border leading-relaxed text-foreground overflow-x-auto text-[11px] sm:text-xs">
                 <code>
                   <span className="text-muted-foreground">temperature</span>          = 0{"\n"}
-                  <span className="text-muted-foreground">context_budget_chars</span> = 24000{"\n\n"}
+                  <span className="text-muted-foreground">context_budget_chars</span> = 24000{"\n"}
+                  <span className="text-muted-foreground">min_relevance</span>        = 0.62{"\n"}
+                  <span className="text-muted-foreground">min_confidence</span>       = 0.60{"\n\n"}
                   <span className="text-brand">if</span> retrieval.empty{"\n"}
                   {"  "}<span className="text-brand">or</span> unknown_chunk_id{"\n"}
-                  {"  "}<span className="text-brand">or</span> c_eff &lt; 0.600{"\n"}
+                  {"  "}<span className="text-brand">or</span> c_eff &lt; 0.60{"\n"}
                   {"    "}→ suppress_answer(){"\n"}
                   {"    "}&amp; stage_escalation_draft(ttl = 900s)
                 </code>
@@ -668,6 +687,16 @@ export function ArchitectureView({ onSelectView }: ArchitectureViewProps) {
           </div>
 
           <div className="border border-border bg-background">
+            <div className="px-4 py-2.5 border-b border-border flex items-center justify-between gap-4 font-mono text-[11px] tracking-[0.08em] uppercase text-muted-foreground">
+              <span>
+                {String(activeScreen + 1).padStart(2, "0")} /{" "}
+                {String(CONTROL_PLANE_MODULES.length).padStart(2, "0")} ·{" "}
+                <span className="text-foreground">{selectedScreen.title}</span>
+              </span>
+              <span className="hidden sm:inline text-subtle">
+                SELECT SCREEN BELOW
+              </span>
+            </div>
             <img
               src={selectedScreen.image}
               alt={selectedScreen.alt}
@@ -708,14 +737,17 @@ export function ArchitectureView({ onSelectView }: ArchitectureViewProps) {
                       tabRefs.current[prev]?.focus();
                     }
                   }}
-                  className={`mechanical-lever text-left pt-6 -mt-px border-t-2 space-y-2 focus-visible:outline-1 focus-visible:outline-brand ${
+                  className={`cursor-pointer mechanical-lever text-left px-3 -mx-3 pt-6 pb-4 -mt-px border-t-2 space-y-2 hover:bg-surface focus-visible:outline-1 focus-visible:outline-brand ${
                     isActive
                       ? "border-brand text-foreground"
                       : "border-transparent text-muted-foreground hover:text-foreground"
                   }`}
                 >
-                  <span className="block text-sm font-medium">
-                    {item.title}
+                  <span className="flex items-baseline gap-2.5">
+                    <span className="font-mono text-[11px] text-subtle">
+                      {String(idx + 1).padStart(2, "0")}
+                    </span>
+                    <span className="text-sm font-medium">{item.title}</span>
                   </span>
                   <span
                     className={`block text-xs leading-relaxed ${

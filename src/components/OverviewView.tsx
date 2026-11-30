@@ -15,7 +15,7 @@ const LAWS = [
   },
   {
     title: "Uncertainty Demands Silence",
-    body: "When evidence falls below the deterministic confidence cutoff, synthesis halts. SoVa states what is missing and routes the inquiry to accountable human authority.",
+    body: "When evidence falls below the deterministic confidence cutoff, synthesis halts. SoVa returns a uniform non-disclosure fallback and stages a confirmation draft for human expert review.",
   },
   {
     title: "Every Claim Carries Custody",
@@ -45,14 +45,14 @@ export function OverviewView({ onSelectView }: OverviewViewProps) {
             </h1>
 
             <p className="mt-7 text-base sm:text-lg text-muted-foreground leading-relaxed max-w-2xl">
-              Access control is not a polite suggestion written into a prompt. Honesty is not a personality trait tuned with temperature. SoVa enforces clearance before intelligence wakes up, refuses to improvise past uncertainty, and binds every statement to a verifiable record.
+              Access control is not a polite suggestion written into a prompt. Honesty is not a personality trait tuned with temperature. SoVa answers employee questions in workplace chat exclusively from authorized internal documents—enforcing clearance before intelligence wakes up, refusing to guess past uncertainty, and binding every statement to its source record.
             </p>
 
             <div className="mt-9 flex flex-wrap items-center gap-3">
               <button
                 type="button"
                 onClick={triggerWalkthroughPlayback}
-                className="mechanical-lever inline-flex items-center gap-2.5 h-11 px-6 bg-primary text-primary-foreground text-sm font-medium hover:bg-brand hover:text-foreground focus-visible:outline-1 focus-visible:outline-brand focus-visible:outline-offset-2"
+                className="cursor-pointer mechanical-lever inline-flex items-center gap-2.5 h-11 px-6 bg-primary text-primary-foreground text-sm font-medium hover:bg-brand hover:text-foreground focus-visible:outline-1 focus-visible:outline-brand focus-visible:outline-offset-2"
               >
                 <Play className="size-3.5 fill-current" aria-hidden="true" />
                 <span>Watch walkthrough</span>
@@ -61,7 +61,7 @@ export function OverviewView({ onSelectView }: OverviewViewProps) {
               <button
                 type="button"
                 onClick={() => onSelectView("architecture")}
-                className="mechanical-lever inline-flex items-center gap-2.5 h-11 px-6 border border-border-strong bg-surface text-foreground text-sm font-medium hover:border-foreground focus-visible:outline-1 focus-visible:outline-brand focus-visible:outline-offset-2"
+                className="cursor-pointer mechanical-lever inline-flex items-center gap-2.5 h-11 px-6 border border-border-strong bg-surface text-foreground text-sm font-medium hover:border-foreground focus-visible:outline-1 focus-visible:outline-brand focus-visible:outline-offset-2"
               >
                 <span>Inspect architecture</span>
                 <ArrowRight className="size-4" aria-hidden="true" />
@@ -90,7 +90,7 @@ export function OverviewView({ onSelectView }: OverviewViewProps) {
                   type="button"
                   onClick={() => setIsPlaying(true)}
                   aria-label="Play SoVa walkthrough"
-                  className="group relative w-full h-full flex flex-col items-center justify-center p-6 text-center focus-visible:outline-1 focus-visible:outline-brand"
+                  className="cursor-pointer group relative w-full h-full flex flex-col items-center justify-center p-6 text-center focus-visible:outline-1 focus-visible:outline-brand"
                 >
                   <img
                     src={walkthroughPoster}
@@ -181,14 +181,14 @@ export function OverviewView({ onSelectView }: OverviewViewProps) {
                 Built for the person who assumes this is a wrapper.
               </h2>
               <p className="text-sm sm:text-base text-muted-foreground leading-relaxed">
-                Step past the surface. Inspect the pre-inference relational boundary, switch directory clearances live, observe the deterministic cutoff halt synthesis below 0.600, and inspect the operator control plane without slogans.
+                Step past the surface. Inspect the pre-inference relational boundary, switch directory clearances live, observe the deterministic cutoff halt synthesis below 0.60, and inspect the operator control plane without slogans.
               </p>
             </div>
 
             <button
               type="button"
               onClick={() => onSelectView("architecture")}
-              className="mechanical-lever shrink-0 inline-flex items-center gap-3 h-11 px-6 border border-border-strong bg-background text-foreground font-mono text-xs tracking-[0.08em] uppercase hover:border-brand focus-visible:outline-1 focus-visible:outline-brand focus-visible:outline-offset-2"
+              className="cursor-pointer mechanical-lever shrink-0 inline-flex items-center gap-3 h-11 px-6 border border-border-strong bg-background text-foreground font-mono text-xs tracking-[0.08em] uppercase hover:border-foreground focus-visible:outline-1 focus-visible:outline-brand focus-visible:outline-offset-2"
             >
               <span>Inspect architecture</span>
               <ArrowRight className="size-4" aria-hidden="true" />
