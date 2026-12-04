@@ -1,6 +1,7 @@
 export type ViewMode = "overview" | "architecture";
 
 export const DASHBOARD_HREF = "https://dash.anythingbutdotnet.app";
+export const STATUS_HREF = "https://status.anythingbutdotnet.app";
 
 export function readViewFromHash(): ViewMode {
   if (typeof window === "undefined") return "overview";

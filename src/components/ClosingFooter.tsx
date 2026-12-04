@@ -1,5 +1,5 @@
 import { ArrowUpRight } from "lucide-react";
-import { DASHBOARD_HREF, type ViewMode } from "../config";
+import { DASHBOARD_HREF, STATUS_HREF, type ViewMode } from "../config";
 import { CalibrationMark } from "./CalibrationMark";
 
 interface ClosingFooterProps {
@@ -36,6 +36,16 @@ export function ClosingFooter({ view, onSelectView }: ClosingFooterProps) {
             className="mechanical-lever inline-flex items-center gap-1.5 text-muted-foreground hover:text-foreground uppercase tracking-[0.06em] focus-visible:outline-1 focus-visible:outline-brand"
           >
             <span>Control Plane</span>
+            <ArrowUpRight className="size-3.5" aria-hidden="true" />
+          </a>
+
+          <a
+            href={STATUS_HREF}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="mechanical-lever inline-flex items-center gap-1.5 text-muted-foreground hover:text-foreground uppercase tracking-[0.06em] focus-visible:outline-1 focus-visible:outline-brand"
+          >
+            <span>System Status</span>
             <ArrowUpRight className="size-3.5" aria-hidden="true" />
           </a>
 
