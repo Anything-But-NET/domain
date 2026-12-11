@@ -1,18 +1,29 @@
 import { ArrowUpRight } from "lucide-react";
-import { DASHBOARD_HREF, type ViewMode } from "../config";
+import { DASHBOARD_HREF, type Locale, type ViewMode } from "../config";
+import { TRANSLATIONS } from "../i18n";
 import { CalibrationMark } from "./CalibrationMark";
 
 interface HeaderProps {
   view: ViewMode;
+  locale: Locale;
   onSelectView: (view: ViewMode) => void;
+  onSelectLocale: (locale: Locale) => void;
 }
 
-const TABS: { id: ViewMode; label: string }[] = [
-  { id: "overview", label: "Overview" },
-  { id: "architecture", label: "Architecture" },
+const TAB_IDS: ViewMode[] = ["overview", "architecture"];
+const LOCALES: { id: Locale; label: string }[] = [
+  { id: "uk", label: "UA" },
+  { id: "en", label: "EN" },
 ];
 
-export function Header({ view, onSelectView }: HeaderProps) {
+export function Header({
+  view,
+  locale,
+  onSelectView,
+  onSelectLocale,
+}: HeaderProps) {
+  const t = TRANSLATIONS[locale].header;
+
   return (
     <header className="sticky top-0 z-40 h-16 border-b border-border bg-background">
       <div className="max-w-6xl mx-auto h-full px-5 sm:px-8 grid grid-cols-[1fr_auto_1fr] items-center gap-4">
@@ -29,25 +40,25 @@ export function Header({ view, onSelectView }: HeaderProps) {
 
         <div
           role="tablist"
-          aria-label="Section"
-          className="justify-self-center h-full inline-flex items-stretch gap-7"
+          aria-label={t.sectionAriaLabel}
+          className="justify-self-center h-full inline-flex items-stretch gap-5 sm:gap-7"
         >
-          {TABS.map((tab) => {
-            const isActive = view === tab.id;
+          {TAB_IDS.map((tabId) => {
+            const isActive = view === tabId;
             return (
               <button
-                key={tab.id}
+                key={tabId}
                 type="button"
                 role="tab"
                 aria-selected={isActive}
-                onClick={() => onSelectView(tab.id)}
+                onClick={() => onSelectView(tabId)}
                 className={`cursor-pointer mechanical-lever relative h-full inline-flex items-center font-mono text-[11px] tracking-[0.08em] uppercase focus-visible:outline-1 focus-visible:outline-brand ${
                   isActive
                     ? "text-foreground"
                     : "text-muted-foreground hover:text-foreground"
                 }`}
               >
-                <span>{tab.label}</span>
+                <span>{t.tabs[tabId]}</span>
                 {isActive && (
                   <span
                     aria-hidden="true"
@@ -59,15 +70,42 @@ export function Header({ view, onSelectView }: HeaderProps) {
           })}
         </div>
 
-        <a
-          href={DASHBOARD_HREF}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="justify-self-end mechanical-lever hidden sm:inline-flex items-center gap-1.5 h-9 px-3.5 border border-border-strong bg-background text-foreground font-mono text-[11px] tracking-[0.06em] uppercase hover:border-foreground focus-visible:outline-1 focus-visible:outline-brand focus-visible:outline-offset-2"
-        >
-          <span>Control Plane</span>
-          <ArrowUpRight className="size-3.5" aria-hidden="true" />
-        </a>
+        <div className="justify-self-end flex items-center gap-3">
+          <div
+            role="group"
+            aria-label={t.languageAriaLabel}
+            className="inline-flex items-center border border-border bg-background font-mono text-[11px]"
+          >
+            {LOCALES.map((item) => {
+              const isActive = locale === item.id;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  aria-pressed={isActive}
+                  onClick={() => onSelectLocale(item.id)}
+                  className={`cursor-pointer mechanical-lever h-9 px-2.5 tracking-[0.06em] uppercase focus-visible:outline-1 focus-visible:outline-brand ${
+                    isActive
+                      ? "bg-panel text-foreground border-b-2 border-brand"
+                      : "text-muted-foreground hover:text-foreground border-b-2 border-transparent"
+                  }`}
+                >
+                  {item.label}
+                </button>
+              );
+            })}
+          </div>
+
+          <a
+            href={DASHBOARD_HREF}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="mechanical-lever hidden sm:inline-flex items-center gap-1.5 h-9 px-3.5 border border-border-strong bg-background text-foreground font-mono text-[11px] tracking-[0.06em] uppercase hover:border-foreground focus-visible:outline-1 focus-visible:outline-brand focus-visible:outline-offset-2 whitespace-nowrap"
+          >
+            <span>{t.controlPlane}</span>
+            <ArrowUpRight className="size-3.5 shrink-0" aria-hidden="true" />
+          </a>
+        </div>
       </div>
     </header>
   );

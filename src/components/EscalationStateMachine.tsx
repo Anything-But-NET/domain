@@ -1,4 +1,10 @@
 import { useEffect, useRef, useState } from "react";
+import type { Locale } from "../config";
+import { TRANSLATIONS } from "../i18n";
+
+interface EscalationStateMachineProps {
+  locale: Locale;
+}
 
 type EscalationState =
   | "PENDING"
@@ -47,7 +53,10 @@ const TRANSITIONS: Record<EscalationState, EscalationState[]> = {
   CANCELLED: [],
 };
 
-export function EscalationStateMachine() {
+export function EscalationStateMachine({
+  locale,
+}: EscalationStateMachineProps) {
+  const t = TRANSLATIONS[locale].escalation;
   const [selected, setSelected] = useState<EscalationState>("PENDING");
   const [prefersReducedMotion] = useState(() =>
     typeof window !== "undefined"
@@ -86,7 +95,7 @@ export function EscalationStateMachine() {
           viewBox="0 0 518 184"
           className="w-full min-w-[460px] h-auto block select-none"
           role="group"
-          aria-label="Escalation state machine"
+          aria-label={t.ariaLabel}
         >
           <defs>
             <marker
@@ -163,7 +172,7 @@ export function EscalationStateMachine() {
                 role="button"
                 tabIndex={0}
                 aria-pressed={isSelected}
-                aria-label={`Select ${node.id} state`}
+                aria-label={t.selectStateAria(node.id)}
                 onClick={() => setSelected(node.id)}
                 onKeyDown={(e) => {
                   if (e.key === "Enter" || e.key === " ") {
@@ -209,17 +218,18 @@ export function EscalationStateMachine() {
         <span>
           {isTerminal ? (
             <>
-              <span className="text-foreground">{selected}</span> — no outgoing transitions
+              <span className="text-foreground">{selected}</span> —{" "}
+              {t.noOutgoingTransitions}
             </>
           ) : (
             <>
-              FROM <span className="text-brand">{selected}</span> →{" "}
+              {t.fromPrefix} <span className="text-brand">{selected}</span> →{" "}
               <span className="text-foreground">{targets.join(", ")}</span>
             </>
           )}
         </span>
         <span className="font-mono text-[10px] tracking-[0.08em] uppercase text-subtle shrink-0">
-          SELECT STATE TO INSPECT
+          {t.selectStateHint}
         </span>
       </div>
     </div>
