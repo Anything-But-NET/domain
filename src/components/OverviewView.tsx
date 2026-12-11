@@ -137,8 +137,8 @@ export function OverviewView({ locale, onSelectView }: OverviewViewProps) {
       <section className="py-24 border-t border-border">
         <div className="max-w-6xl mx-auto px-5 sm:px-8">
           <div className="grid grid-cols-1 lg:grid-cols-12 border border-border bg-surface">
-            <div className="lg:col-span-7 border-b lg:border-b-0 lg:border-r border-border">
-              <div className="relative bg-background aspect-[16/10] h-full overflow-hidden">
+            <div className="lg:col-span-7 min-w-0 overflow-hidden border-b lg:border-b-0 lg:border-r border-border">
+              <div className="relative bg-background w-full aspect-[16/10] lg:aspect-auto lg:h-full overflow-hidden">
                 <img
                   src={bgImage}
                   alt={t.turbulentImageAlt}

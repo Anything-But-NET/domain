@@ -100,7 +100,7 @@ export function Header({
             href={DASHBOARD_HREF}
             target="_blank"
             rel="noopener noreferrer"
-            className="mechanical-lever hidden sm:inline-flex items-center gap-1.5 h-9 px-3.5 border border-border-strong bg-background text-foreground font-mono text-[11px] tracking-[0.06em] uppercase hover:border-foreground focus-visible:outline-1 focus-visible:outline-brand focus-visible:outline-offset-2 whitespace-nowrap"
+            className="mechanical-lever hidden md:inline-flex items-center gap-1.5 h-9 px-3.5 border border-border-strong bg-background text-foreground font-mono text-[11px] tracking-[0.06em] uppercase hover:border-foreground focus-visible:outline-1 focus-visible:outline-brand focus-visible:outline-offset-2 whitespace-nowrap"
           >
             <span>{t.controlPlane}</span>
             <ArrowUpRight className="size-3.5 shrink-0" aria-hidden="true" />
