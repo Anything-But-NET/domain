@@ -1,14 +1,26 @@
 import { ArrowUpRight } from "lucide-react";
-import { DASHBOARD_HREF, STATUS_HREF, type ViewMode } from "../config";
+import {
+  DASHBOARD_HREF,
+  STATUS_HREF,
+  type Locale,
+  type ViewMode,
+} from "../config";
+import { TRANSLATIONS } from "../i18n";
 import { CalibrationMark } from "./CalibrationMark";
 
 interface ClosingFooterProps {
   view: ViewMode;
+  locale: Locale;
   onSelectView: (view: ViewMode) => void;
 }
 
-export function ClosingFooter({ view, onSelectView }: ClosingFooterProps) {
+export function ClosingFooter({
+  view,
+  locale,
+  onSelectView,
+}: ClosingFooterProps) {
   const nextView: ViewMode = view === "overview" ? "architecture" : "overview";
+  const t = TRANSLATIONS[locale];
 
   return (
     <footer className="border-t border-border bg-surface py-12">
@@ -26,7 +38,7 @@ export function ClosingFooter({ view, onSelectView }: ClosingFooterProps) {
             onClick={() => onSelectView(nextView)}
             className="cursor-pointer mechanical-lever text-muted-foreground hover:text-foreground uppercase tracking-[0.06em] focus-visible:outline-1 focus-visible:outline-brand"
           >
-            {view === "overview" ? "Architecture" : "Overview"}
+            {t.header.tabs[nextView]}
           </button>
 
           <a
@@ -35,7 +47,7 @@ export function ClosingFooter({ view, onSelectView }: ClosingFooterProps) {
             rel="noopener noreferrer"
             className="mechanical-lever inline-flex items-center gap-1.5 text-muted-foreground hover:text-foreground uppercase tracking-[0.06em] focus-visible:outline-1 focus-visible:outline-brand"
           >
-            <span>Control Plane</span>
+            <span>{t.footer.controlPlane}</span>
             <ArrowUpRight className="size-3.5" aria-hidden="true" />
           </a>
 
@@ -45,7 +57,7 @@ export function ClosingFooter({ view, onSelectView }: ClosingFooterProps) {
             rel="noopener noreferrer"
             className="mechanical-lever inline-flex items-center gap-1.5 text-muted-foreground hover:text-foreground uppercase tracking-[0.06em] focus-visible:outline-1 focus-visible:outline-brand"
           >
-            <span>System Status</span>
+            <span>{t.footer.systemStatus}</span>
             <ArrowUpRight className="size-3.5" aria-hidden="true" />
           </a>
 
