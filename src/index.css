@@ -2,7 +2,7 @@
 
 @theme inline {
   --font-sans: "Geist", "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-  --font-serif: "Instrument Serif", "Cormorant Garamond", Georgia, serif;
+  --font-serif: "Instrument Serif", "Oranienbaum", Georgia, serif;
   --font-mono: "Geist Mono", "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
 
   /* Chassis & Archival Ink */
@@ -39,7 +39,7 @@
   }
 
   html[lang="uk"] {
-    --font-serif: "Cormorant Garamond", Georgia, serif;
+    --font-serif: "Oranienbaum", Georgia, serif;
     --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
     --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
   }

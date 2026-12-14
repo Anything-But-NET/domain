@@ -168,7 +168,7 @@ export const TRANSLATIONS: Record<Locale, Translations> = {
       systemStatus: "Статус системи",
     },
     team: {
-      eyebrow: "Розроблено командою",
+      eyebrow: "Спроєктовано",
       members: [
         { name: "Олег Пона", role: "Team Lead і ядро резолюції" },
         { name: "Віталій Пелешко", role: "Інджестія корпусу та робочий інтерфейс" },
@@ -321,7 +321,7 @@ export const TRANSLATIONS: Record<Locale, Translations> = {
           body: "Ефективна впевненість обмежується мінімумом між оцінкою моделі та найслабшим процитованим фрагментом. Будь-який результат нижче 0.60 блокує синтез.",
         },
       ],
-      groundingContract: "КОНТРАКТ ЗАЗЕМЛЕННЯ",
+      groundingContract: "КОНТРАКТ ДОСТОВІРНОСТІ",
       groundingDeterministic: "ДЕТЕРМІНОВАНИЙ",
       telemetryHeading: "Телеметрія без стеження. Ескалація без шуму.",
       telemetryLeftTitle: "Приватно-мінімальна телеметрія",

@@ -70,28 +70,34 @@ export function Header({
           })}
         </div>
 
-        <div className="justify-self-end flex items-center gap-3">
+        <div className="justify-self-end flex items-center gap-5">
           <div
             role="group"
             aria-label={t.languageAriaLabel}
-            className="inline-flex items-center border border-border bg-background font-mono text-[11px]"
+            className="inline-flex items-center gap-1.5 font-mono text-[11px] tracking-[0.08em] uppercase"
           >
-            {LOCALES.map((item) => {
+            {LOCALES.map((item, idx) => {
               const isActive = locale === item.id;
               return (
-                <button
-                  key={item.id}
-                  type="button"
-                  aria-pressed={isActive}
-                  onClick={() => onSelectLocale(item.id)}
-                  className={`cursor-pointer mechanical-lever h-9 px-2.5 tracking-[0.06em] uppercase focus-visible:outline-1 focus-visible:outline-brand ${
-                    isActive
-                      ? "bg-panel text-foreground border-b-2 border-brand"
-                      : "text-muted-foreground hover:text-foreground border-b-2 border-transparent"
-                  }`}
-                >
-                  {item.label}
-                </button>
+                <span key={item.id} className="inline-flex items-center gap-1.5">
+                  {idx > 0 && (
+                    <span aria-hidden="true" className="text-subtle select-none">
+                      /
+                    </span>
+                  )}
+                  <button
+                    type="button"
+                    aria-pressed={isActive}
+                    onClick={() => onSelectLocale(item.id)}
+                    className={`cursor-pointer mechanical-lever py-1 focus-visible:outline-1 focus-visible:outline-brand focus-visible:outline-offset-2 ${
+                      isActive
+                        ? "text-foreground"
+                        : "text-muted-foreground hover:text-foreground"
+                    }`}
+                  >
+                    {item.label}
+                  </button>
+                </span>
               );
             })}
           </div>

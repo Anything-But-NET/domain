@@ -27,12 +27,17 @@ export function App() {
   }, []);
 
   useEffect(() => {
-    persistLocale(locale);
+    document.documentElement.lang = locale;
     const metaDesc = document.querySelector('meta[name="description"]');
     if (metaDesc) {
       metaDesc.setAttribute("content", TRANSLATIONS[locale].metaDescription);
     }
   }, [locale]);
+
+  const handleSelectLocale = useCallback((next: Locale) => {
+    setLocale(next);
+    persistLocale(next);
+  }, []);
 
   const handleSelectView = useCallback((next: ViewMode) => {
     setView(next);
@@ -46,7 +51,7 @@ export function App() {
         view={view}
         locale={locale}
         onSelectView={handleSelectView}
-        onSelectLocale={setLocale}
+        onSelectLocale={handleSelectLocale}
       />
 
       <main className="flex-1">
